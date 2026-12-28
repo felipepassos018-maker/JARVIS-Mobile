@@ -61,8 +61,8 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v16/);
-  assert.ok(html.includes("RELEASE 1.3"));
+  assert.match(serviceWorker, /jarvis-mobile-v17/);
+  assert.ok(html.includes("RELEASE 1.4"));
   assert.match(html, /O que você lembra/);
 });
 
@@ -85,8 +85,8 @@ test("British Helios preview is explicit, protected, and user initiated", () => 
   assert.match(html, /API_URL\.replace\('\/chat','\/speak'\)/);
   assert.match(html, /'Authorization':'Bearer '\+key/);
   assert.match(html, /voicePreview/);
-  assert.ok(html.includes("RELEASE 1.3"));
-  assert.match(serviceWorker, /jarvis-mobile-v16/);
+  assert.ok(html.includes("RELEASE 1.4"));
+  assert.match(serviceWorker, /jarvis-mobile-v17/);
 });
 
 
@@ -96,5 +96,17 @@ test("voice lab offers British English and Brazilian Portuguese neural previews"
   assert.match(html, /generateVoicePreview\('pt-BR'/);
   assert.match(html, /generateVoicePreview\('en-GB'/);
   assert.match(html, /RELEASE 1\.3/);
-  assert.match(serviceWorker, /jarvis-mobile-v16/);
+  assert.match(serviceWorker, /jarvis-mobile-v17/);
+});
+
+
+test("release 1.4 includes an animated holographic face and immersive voice mode", () => {
+  assert.match(html, /class="holo-face"/);
+  assert.match(html, /aria-label="Representação holográfica animada do J\.A\.R\.V\.I\.S\."/);
+  assert.match(html, /@keyframes faceFloat/);
+  assert.match(html, /@keyframes faceScan/);
+  assert.match(html, /id="voiceImmersive"/);
+  assert.match(html, /voice-session/);
+  assert.match(html, /RELEASE 1\.4/);
+  assert.match(serviceWorker, /jarvis-mobile-v17/);
 });

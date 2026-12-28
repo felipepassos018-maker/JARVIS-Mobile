@@ -117,7 +117,7 @@ export default {
       const result = await env.AI.run(MODEL, {
         messages: [system, ...(rememberedFacts.length ? [{ role: "system", content: "FATOS RECUPERADOS DAS MENSAGENS DO USUÁRIO. Use estes dados diretamente ao responder perguntas de memória; não substitua por marcadores genéricos:\n- " + rememberedFacts.join("\n- ") }] : []), ...messages],
         max_completion_tokens: 4096,
-        temperature: 0.65,
+        temperature: 0.45,
         frequency_penalty: 1.0,
         presence_penalty: 0.0,
         // Disable GLM-4.7-Flash's reasoning/thinking output so only the final answer is returned.

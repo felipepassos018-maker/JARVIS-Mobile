@@ -102,6 +102,9 @@ test("voice lab offers British English and Brazilian Portuguese neural previews"
 
 test("release 1.4 includes an animated holographic face and immersive voice mode", () => {
   assert.match(html, /class="holo-face"/);
+  assert.match(html, /class="core" id="core"/);
+  assert.match(html, /\.core\.listening \.holo-face/);
+  assert.match(html, /\.core\.speaking \.holo-face/);
   assert.match(html, /aria-label="Representação holográfica animada do J\.A\.R\.V\.I\.S\."/);
   assert.match(html, /@keyframes faceFloat/);
   assert.match(html, /@keyframes faceScan/);

@@ -45,4 +45,15 @@ Com Node.js 22: `node --test tests/*.test.mjs`. O GitHub Actions executa a suít
 - Sem `DEEPGRAM_API_KEY`, o teste inglês usa Deepgram Aura-1 Helios via Workers AI; o teste pt-BR informa que a chave opcional ainda não foi configurada.
 - Com o secret `DEEPGRAM_API_KEY` no Worker, usa Deepgram Flux TTS: `flux-jack-en` para inglês britânico e `flux-renato-pt` para português brasileiro.
 - Nunca coloque a chave no HTML, no GitHub ou no campo de chave J.A.R.V.I.S.; configure-a somente como secret no Cloudflare.
-- A Deepgram anuncia US$ 200 em créditos iniciais sem cartão de crédito e sem expiração. É crédito promocional finito; não configure recarga automática nem método de pagamento. Quando o crédito terminar, desative a integração ou as chamadas falharão até haver saldo.
+- Créditos promocionais, exigência de cartão e condições de cobrança variam conforme a conta e a oferta vigente; não presuma que exista saldo gratuito. Consulte a página oficial de preços antes de ativar. O código não configura cobrança automática. Não adicione método de pagamento nem habilite recarga se quiser manter o projeto sem custos.
+
+
+## Checklist de ativação (produção)
+1. Em Cloudflare → Workers & Pages → `jarvis-core-api` → Settings → Variables and Secrets, confirme `JARVIS_ACCESS_KEY` como Secret em Production.
+2. Adicione `DEEPGRAM_API_KEY` como Secret em Production para ativar voz neural brasileira Flux TTS. O valor nunca deve ir para GitHub, HTML ou mensagens.
+3. Em Settings → Bindings, confirme Workers AI com binding exatamente `AI`; o arquivo `wrangler.jsonc` declara esse binding.
+4. Clique Deploy após alterar Secrets/Bindings. Alterações no GitHub Pages não publicam o Worker.
+5. No app, digite a mesma `JARVIS_ACCESS_KEY` no campo de acesso sempre que abrir uma nova sessão; ela não fica salva no iPhone.
+6. Confira o diagnóstico exibido no app: IA ativa e Voz neural PT-BR configurada. Teste primeiro uma frase curta; depois teste uma resposta da conversa.
+
+A rota `/health` informa apenas booleanos de configuração (`aiConfigured` e `ptBrVoiceConfigured`) e nunca retorna os valores dos Secrets. A memória continua local ao navegador; não existe sincronização em nuvem nesta versão.

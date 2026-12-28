@@ -92,7 +92,13 @@ export default {
       const result = await env.AI.run(MODEL, {
         messages: [system, ...messages],
         max_tokens: 700,
-        temperature: 0.65
+        temperature: 0.65,
+        // Disable GLM-4.7-Flash's reasoning/thinking output so only the final answer is returned.
+        reasoning_effort: null,
+        chat_template_kwargs: {
+          enable_thinking: false,
+          clear_thinking: true
+        }
       });
       // Accept both Workers AI native and OpenAI-compatible response shapes.
       const candidates = [

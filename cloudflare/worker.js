@@ -51,7 +51,7 @@ export default {
       return json({ error: "Endpoint not found" }, 404);
     }
 
-    if (!env.AI) {
+    if (!isVoiceRequest && !env.AI) {
       return json({ error: "Workers AI ainda não está conectado ao Worker." }, 503);
     }
 

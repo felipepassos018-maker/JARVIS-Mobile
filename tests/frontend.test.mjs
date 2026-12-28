@@ -62,8 +62,8 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v20/);
-  assert.ok(html.includes("RELEASE 1.7"));
+  assert.match(serviceWorker, /jarvis-mobile-v21/);
+  assert.ok(html.includes("RELEASE 1.8"));
   assert.match(html, /O que você lembra/);
 });
 
@@ -80,6 +80,10 @@ test("JARVIS uses one consistent voice profile instead of a distracting device v
   assert.doesNotMatch(html, /jarvis_voice_choice/);
 });
 
+test("frontend diagnoses missing JARVIS session key and missing Portuguese TTS secret", () => {
+  assert.match(html, /Voz neural pendente: falta DEEPGRAM_API_KEY/);
+  assert.match(html, /Digite a mesma JARVIS_ACCESS_KEY configurada no Cloudflare/);
+});
 test("voice playback prefers protected Brazilian neural TTS and decodes audio through AudioContext", () => {
   assert.match(html, /API_URL\.replace\('\/chat','\/speak'\)/);
   assert.match(html, /'Authorization':'Bearer '\+key/);
@@ -114,8 +118,8 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /autoVoiceBeforeImmersive=autoVoice/);
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
-  assert.ok(html.includes("RELEASE 1.7"));
-  assert.match(serviceWorker, /jarvis-mobile-v20/);
+  assert.ok(html.includes("RELEASE 1.8"));
+  assert.match(serviceWorker, /jarvis-mobile-v21/);
 });
 
 

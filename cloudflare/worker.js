@@ -83,13 +83,27 @@ export default {
       return json({ error: "A última mensagem precisa ser do usuário." }, 400);
     }
 
-    // Recover simple personal facts directly from the user's prior messages.
-    const userHistory = messages.filter(m => m.role === "user").map(m => m.content).join("\n");
+    // Recover explicit personal facts from the user's messages, preferring the most recent statement.
+    const userMessages = messages.filter(m => m.role === "user").map(m => m.content);
+    const userHistory = userMessages.join("\n");
     const rememberedFacts = [];
-    const nameMatch = userHistory.match(/\bmeu nome é\s+([A-ZÀ-Ý][\p{L}'-]*(?:\s+[A-ZÀ-Ý][\p{L}'-]*){0,3})/iu);
-    const projectMatch = userHistory.match(/\b(projeto\s+[A-ZÀ-Ý][\p{L}\d-]*(?:\s+[A-ZÀ-Ý][\p{L}\d-]*){0,3})/u);
-    if (nameMatch) rememberedFacts.push("Nome informado pelo usuário: " + nameMatch[1].trim());
-    if (projectMatch) rememberedFacts.push("Projeto mencionado pelo usuário: " + projectMatch[1].trim());
+    const nameMatches = [...userHistory.matchAll(/\bmeu nome é\s+([\p{L}][\p{L}'-]*(?:\s+[\p{L}][\p{L}'-]*){0,3})/giu)];
+    const projectMatches = [...userHistory.matchAll(/\b(projeto\s+[\p{L}][\p{L}\d-]*(?:\s+[\p{L}][\p{L}\d-]*){0,3})/giu)];
+    const userName = nameMatches.length ? nameMatches[nameMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
+    const projectName = projectMatches.length ? projectMatches[projectMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
+    if (userName) rememberedFacts.push("Nome informado pelo usuário: " + userName);
+    if (projectName) rememberedFacts.push("Projeto mencionado pelo usuário: " + projectName);
+
+    // Answer simple recall questions deterministically instead of relying on the model to retrieve facts.
+    const latestUserMessage = userMessages[userMessages.length - 1] || "";
+    const asksName = /\b(qual é meu nome|qual meu nome|como eu me chamo|como é meu nome)\b/i.test(latestUserMessage);
+    const asksProject = /\b(qual (é )?o projeto|qual projeto|que projeto|projeto estou investigando)\b/i.test(latestUserMessage);
+    if (asksName || asksProject) {
+      const parts = [];
+      if (asksName) parts.push(userName ? "Seu nome é " + userName + "." : "Você ainda não informou seu nome nesta conversa.");
+      if (asksProject) parts.push(projectName ? "Você está investigando o " + projectName + "." : "Você ainda não informou o nome do projeto nesta conversa.");
+      return json({ reply: parts.join(" "), model: MODEL, generation: { source: "conversation-recall", outputCharacters: parts.join(" ").length } });
+    }
 
     const system = {
       role: "system",

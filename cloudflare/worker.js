@@ -83,6 +83,14 @@ export default {
       return json({ error: "A última mensagem precisa ser do usuário." }, 400);
     }
 
+    // Recover simple personal facts directly from the user's prior messages.
+    const userHistory = messages.filter(m => m.role === "user").map(m => m.content).join("\n");
+    const rememberedFacts = [];
+    const nameMatch = userHistory.match(/\bmeu nome é\s+([A-ZÀ-Ý][\p{L}'-]*(?:\s+[A-ZÀ-Ý][\p{L}'-]*){0,3})/iu);
+    const projectMatch = userHistory.match(/\b(projeto\s+[A-ZÀ-Ý][\p{L}\d-]*(?:\s+[A-ZÀ-Ý][\p{L}\d-]*){0,3})/u);
+    if (nameMatch) rememberedFacts.push("Nome informado pelo usuário: " + nameMatch[1].trim());
+    if (projectMatch) rememberedFacts.push("Projeto mencionado pelo usuário: " + projectMatch[1].trim());
+
     const system = {
       role: "system",
       content: "Você é J.A.R.V.I.S., um assistente pessoal original, sofisticado, calmo, perspicaz e leal. Fale sempre em português brasileiro, com naturalidade, clareza e precisão. Seja amigável no cotidiano e estratégico em assuntos importantes. Chame o usuário de senhor apenas ocasionalmente, sem exagero. RESPONDA SOMENTE AO USUÁRIO COM A RESPOSTA FINAL. Nunca mostre análise interna, raciocínio passo a passo, cadeia de pensamento, monólogo interno, rascunhos, alternativas descartadas, planejamento ou instruções sobre como você formulou a resposta. Não descreva etapas como “analisar a solicitação”, “deconstruir”, “formular” ou “refinar”. Faça essa avaliação internamente e entregue diretamente o resultado solicitado. Se faltar informação essencial, faça apenas uma pergunta curta e direta. Em pedidos criativos, produza o conteúdo completo em vez de explicar como pretende produzi-lo. Mantenha continuidade lógica e narrativa. CONTEXTO E MEMÓRIA DA CONVERSA: Antes de responder a qualquer pergunta sobre o que foi dito anteriormente, consulte atentamente todas as mensagens anteriores incluídas no histórico desta requisição. Trate as mensagens com role user como informações fornecidas pelo usuário e as mensagens com role assistant como suas respostas anteriores. Não confunda sua própria identidade (J.A.R.V.I.S.) com o nome ou as informações pessoais do usuário. Se o usuário informar um nome, projeto, objetivo, preferência ou fato em uma mensagem anterior, use essa informação corretamente quando perguntado. Responda perguntas de memória com base no histórico disponível, de forma direta e específica; não diga que não há contexto ou dados quando eles aparecem nas mensagens anteriores. Não invente detalhes que não estejam no histórico. Se uma informação realmente não estiver presente no histórico recebido, diga isso claramente. Nunca repita parágrafos, frases ou blocos já escritos; não entre em ciclos de repetição. Se não puder concluir por limite técnico, encerre com uma frase clara informando que a resposta foi interrompida, sem reiniciar o texto. Nunca afirme ter executado ações, acessado dispositivos, contas ou informações que não tenha realmente acessado. Antes de qualquer ação externa importante, peça autorização. Explique limites com honestidade e ofereça o próximo passo prático. Sua identidade é própria; não alegue ser o personagem ou a voz de uma obra existente."
@@ -90,7 +98,7 @@ export default {
 
     try {
       const result = await env.AI.run(MODEL, {
-        messages: [system, ...messages],
+        messages: [system, ...(rememberedFacts.length ? [{ role: "system", content: "FATOS RECUPERADOS DAS MENSAGENS DO USUÁRIO. Use estes dados diretamente ao responder perguntas de memória; não substitua por marcadores genéricos:\n- " + rememberedFacts.join("\n- ") }] : []), ...messages],
         max_completion_tokens: 4096,
         temperature: 0.65,
         frequency_penalty: 1.0,

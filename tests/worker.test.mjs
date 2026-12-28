@@ -180,3 +180,52 @@ test("British Helios voice preview rejects missing text", async () => {
   const r = await worker.fetch(req("/speak", { method: "POST", body: {} }), env);
   assert.equal(r.status, 400);
 });
+
+
+test("Flux TTS uses the server-only Deepgram secret for Brazilian Portuguese", async () => {
+  const originalFetch = globalThis.fetch;
+  let calledUrl = "";
+  let calledOptions;
+  globalThis.fetch = async (url, options) => {
+    calledUrl = String(url);
+    calledOptions = options;
+    return new Response("flux-audio", { headers: { "Content-Type": "audio/mpeg" } });
+  };
+  try {
+    const e = { ...env, DEEPGRAM_API_KEY: "deepgram-test-secret" };
+    const r = await worker.fetch(req("/speak", { method: "POST", body: { text: "Boa noite.", language: "pt-BR" } }), e);
+    assert.equal(r.status, 200);
+    assert.match(calledUrl, /model=flux-renato-pt/);
+    assert.equal(calledOptions.headers.Authorization, "Token deepgram-test-secret");
+    assert.equal(JSON.parse(calledOptions.body).text, "Boa noite.");
+    assert.equal(r.headers.get("X-JARVIS-Voice"), "flux-renato-pt");
+    assert.equal(await r.text(), "flux-audio");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Flux TTS uses a British male voice for English when configured", async () => {
+  const originalFetch = globalThis.fetch;
+  let calledUrl = "";
+  globalThis.fetch = async url => {
+    calledUrl = String(url);
+    return new Response("flux-audio", { headers: { "Content-Type": "audio/mpeg" } });
+  };
+  try {
+    const e = { ...env, DEEPGRAM_API_KEY: "deepgram-test-secret" };
+    const r = await worker.fetch(req("/speak", { method: "POST", body: { text: "Good evening.", language: "en-GB" } }), e);
+    assert.equal(r.status, 200);
+    assert.match(calledUrl, /model=flux-jack-en/);
+    assert.equal(r.headers.get("X-JARVIS-Voice"), "flux-jack-en");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Portuguese neural preview is not silently synthesized with an English voice when Flux is unconfigured", async () => {
+  const r = await worker.fetch(req("/speak", { method: "POST", body: { text: "Boa noite.", language: "pt-BR" } }), env);
+  const d = await r.json();
+  assert.equal(r.status, 503);
+  assert.match(d.error, /DEEPGRAM_API_KEY/);
+});

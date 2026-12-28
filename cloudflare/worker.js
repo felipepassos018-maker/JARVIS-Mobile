@@ -1,0 +1,104 @@
+const APP_ORIGIN = "https://felipepassos018-maker.github.io";
+const MODEL = "@cf/zai-org/glm-4.7-flash";
+
+function json(data, status = 200, origin = APP_ORIGIN) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Vary": "Origin",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    if (origin && origin !== APP_ORIGIN) {
+      return new Response("Origin not allowed", { status: 403 });
+    }
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": APP_ORIGIN,
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          "Access-Control-Max-Age": "86400",
+          "Vary": "Origin"
+        }
+      });
+    }
+
+    const url = new URL(request.url);
+
+    if (url.pathname === "/health" && request.method === "GET") {
+      return json({
+        service: "J.A.R.V.I.S. Core",
+        status: "online",
+        aiConfigured: Boolean(env.AI),
+        model: MODEL
+      });
+    }
+
+    if (url.pathname !== "/chat" || request.method !== "POST") {
+      return json({ error: "Endpoint not found" }, 404);
+    }
+
+    if (!env.AI) {
+      return json({ error: "Workers AI ainda não está conectado ao Worker." }, 503);
+    }
+
+    if (!env.JARVIS_ACCESS_KEY) {
+      return json({ error: "Chave de acesso ainda não configurada no servidor." }, 503);
+    }
+
+    const authorization = request.headers.get("Authorization") || "";
+    if (authorization !== `Bearer ${env.JARVIS_ACCESS_KEY}`) {
+      return json({ error: "Acesso não autorizado." }, 401);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "Envie um JSON válido." }, 400);
+    }
+
+    if (!Array.isArray(body.messages) || body.messages.length === 0) {
+      return json({ error: "A conversa está vazia." }, 400);
+    }
+
+    const messages = body.messages
+      .filter(m => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string")
+      .slice(-12)
+      .map(m => ({ role: m.role, content: m.content.slice(0, 6000) }));
+
+    if (!messages.length || messages[messages.length - 1].role !== "user") {
+      return json({ error: "A última mensagem precisa ser do usuário." }, 400);
+    }
+
+    const system = {
+      role: "system",
+      content: "Você é J.A.R.V.I.S., um assistente pessoal original, sofisticado, calmo, perspicaz e leal. Fale sempre em português brasileiro, com naturalidade, clareza e precisão. Seja amigável no cotidiano e estratégico em assuntos importantes. Chame o usuário de senhor apenas ocasionalmente, sem exagero. Nunca afirme ter executado ações, acessado dispositivos, contas ou informações que não tenha realmente acessado. Antes de qualquer ação externa importante, peça autorização. Explique limites com honestidade e ofereça o próximo passo prático. Sua identidade é própria; não alegue ser o personagem ou a voz de uma obra existente."
+    };
+
+    try {
+      const result = await env.AI.run(MODEL, {
+        messages: [system, ...messages],
+        max_tokens: 700,
+        temperature: 0.65
+      });
+      const answer = result?.response || result?.result?.response || "";
+      if (!answer) return json({ error: "O modelo não retornou uma resposta utilizável." }, 502);
+      return json({ reply: answer, model: MODEL });
+    } catch (error) {
+      return json({ error: "Falha ao consultar o modelo de IA.", detail: String(error?.message || error).slice(0, 300) }, 502);
+    }
+  }
+};

@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const worker = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
+const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+const manifest = JSON.parse(await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
+
+test("all inline frontend scripts are valid JavaScript", () => {
+  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map(match => match[1].trim())
+    .filter(Boolean);
+  assert.ok(scripts.length > 0, "expected at least one inline script");
+  for (const [index, source] of scripts.entries()) {
+    assert.doesNotThrow(() => new Function(source), `inline script ${index + 1} must parse`);
+  }
+});
+
+test("PWA manifest is valid and declares the expected app identity", async () => {
+  assert.equal(manifest.name, "J.A.R.V.I.S. Mobile");
+  assert.equal(manifest.short_name, "J.A.R.V.I.S.");
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.start_url);
+  assert.ok(manifest.icons?.length);
+  for (const icon of manifest.icons) {
+    assert.ok(icon.src);
+    await readFile(new URL(`../${icon.src.replace(/^\.\//, "")}`, import.meta.url));
+  }
+});
+
+test("service worker parses and uses a versioned cache", () => {
+  assert.doesNotThrow(() => new Function(serviceWorker));
+  assert.match(serviceWorker, /const CACHE=['"]jarvis-mobile-v\d+['"]/);
+});
+
+test("browser does not persist the private access key", () => {
+  assert.doesNotMatch(html, /localStorage\.setItem\(\s*['"]jarvis_access_key['"]/);
+  assert.match(html, /localStorage\.removeItem\(['"]jarvis_access_key['"]\)/);
+});
+
+test("Worker enforces the configured origin and private bearer key", () => {
+  assert.match(worker, /origin !== APP_ORIGIN/);
+  assert.match(worker, /authorization !== `Bearer \$\{env\.JARVIS_ACCESS_KEY\}`/);
+});

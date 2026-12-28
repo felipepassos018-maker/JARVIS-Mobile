@@ -94,20 +94,38 @@ export default {
         max_tokens: 700,
         temperature: 0.65
       });
-      // GLM-4.7-Flash may return an OpenAI-style choices array.
-      const rawAnswer =
-        result?.response ??
-        result?.result?.response ??
-        result?.choices?.[0]?.message?.content ??
-        result?.result?.choices?.[0]?.message?.content ??
-        result?.output_text ??
-        "";
+      // Accept both Workers AI native and OpenAI-compatible response shapes.
+      const candidates = [
+        result?.response,
+        result?.result?.response,
+        result?.choices?.[0]?.message?.content,
+        result?.response?.choices?.[0]?.message?.content,
+        result?.result?.choices?.[0]?.message?.content,
+        result?.result?.response?.choices?.[0]?.message?.content,
+        result?.choices?.[0]?.message?.reasoning,
+        result?.response?.choices?.[0]?.message?.reasoning
+      ];
+      const rawAnswer = candidates.find(value =>
+        typeof value === "string" || Array.isArray(value)
+      ) ?? "";
       const answer = typeof rawAnswer === "string"
         ? rawAnswer.trim()
         : Array.isArray(rawAnswer)
           ? rawAnswer.map(part => typeof part === "string" ? part : part?.text || "").join("").trim()
           : "";
-      if (!answer) return json({ error: "O modelo não retornou uma resposta utilizável." }, 502);
+      if (!answer) {
+        return json({
+          error: "O modelo respondeu, mas o formato recebido não contém texto reconhecido.",
+          diagnostic: {
+            resultType: typeof result,
+            topLevelKeys: result && typeof result === "object" ? Object.keys(result) : [],
+            responseType: typeof result?.response,
+            responseKeys: result?.response && typeof result.response === "object" ? Object.keys(result.response) : [],
+            choicesCount: Array.isArray(result?.choices) ? result.choices.length : null,
+            nestedChoicesCount: Array.isArray(result?.response?.choices) ? result.response.choices.length : null
+          }
+        }, 502);
+      }
       return json({ reply: answer, model: MODEL });
     } catch (error) {
       return json({ error: "Falha ao consultar o modelo de IA.", detail: String(error?.message || error).slice(0, 300) }, 502);

@@ -31,3 +31,10 @@ Com Node.js 22: `node --test tests/*.test.mjs`. O GitHub Actions executa a suít
 - GitHub Pages: Settings → Pages → Deploy from a branch → `main` → `/(root)`.
 - Cloudflare Worker: `wrangler.jsonc` aponta para `cloudflare/worker.js`.
 - Configure `JARVIS_ACCESS_KEY` como Secret em Production. Nunca coloque a chave em arquivos versionados.
+
+
+## Voz experimental
+- Prévia de voz masculina britânica Helios por Deepgram Aura-1, acessível pelo endpoint protegido `/speak`.
+- A prévia é em inglês; não é uma imitação de Paul Bettany e não substitui a síntese em português do iOS.
+- O endpoint limita cada texto a 400 caracteres e só é chamado quando o usuário toca no botão.
+- Workers AI compartilha uma cota gratuita diária entre modelos; o uso de voz consome essa mesma cota. Não habilite um plano pago para este recurso.

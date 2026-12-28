@@ -58,3 +58,10 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
   assert.match(html, /Array\.isArray\(facts\.items\)\?facts\.items\.length:0/);
   assert.match(html, /total=noteCount\+factCount/);
 });
+
+
+test("PWA cache version is bumped for the memory release", () => {
+  assert.match(serviceWorker, /jarvis-mobile-v13/);
+  assert.match(html, /BUILD 1\.0/);
+  assert.match(html, /O que você lembra/);
+});

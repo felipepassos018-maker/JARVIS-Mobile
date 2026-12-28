@@ -15,3 +15,6 @@ Esta versão ainda **não** possui modelo de IA conectado, backend, sincronizaç
 
 ## Publicação no GitHub Pages
 Acesse **Settings → Pages → Deploy from a branch → main → /(root)** e salve.
+
+## Publicação do Worker na Cloudflare
+O arquivo `wrangler.jsonc` configura o ponto de entrada em `cloudflare/worker.js`. Um novo commit na branch `main` pode iniciar a compilação/publicação automática, conforme a integração de Builds configurada no painel da Cloudflare.

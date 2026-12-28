@@ -116,3 +116,19 @@ test("frontend never persists the private access key", async () => {
   assert.match(html, /localStorage\.removeItem\("jarvis_access_key"\)/);
   assert.doesNotMatch(html, /localStorage\.setItem\("jarvis_access_key"/);
 });
+
+test("falls back to a valid OpenAI-compatible answer when the native response field is empty", async () => {
+  const e = { ...env, AI: { run: async () => ({ response: "  ", choices: [{ message: { content: "Resposta alternativa válida." } }] }) } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "teste" }] } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(d.reply, "Resposta alternativa válida.");
+});
+
+test("normalizes text-part arrays and ignores empty parts", async () => {
+  const e = { ...env, AI: { run: async () => ({ response: ["", { text: "Resposta " }, { text: "em partes." }] }) } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "teste" }] } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(d.reply, "Resposta em partes.");
+});

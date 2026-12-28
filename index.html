@@ -21,7 +21,7 @@ button,input,select{font:inherit}button{cursor:pointer;-webkit-tap-highlight-col
 .holo-ring:before,.holo-ring:after{content:"";position:absolute;inset:9px 20px;border:1px dashed #7eeaff66;border-radius:50%}.holo-ring:after{inset:-9px 35px;border-color:#7eeaff35}
 .holo-face{position:relative;width:76%;height:91%;max-width:330px;overflow:visible;filter:drop-shadow(0 0 18px #34d9ff55);animation:faceFloat 5.5s ease-in-out infinite;transform-origin:50% 55%}
 .holo-face .face-fill{fill:url(#faceGlow);stroke:#9ceeff;stroke-width:1.15;stroke-linejoin:round}.holo-face .face-line{fill:none;stroke:#9beaff;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;opacity:.82}.holo-face .face-detail{fill:none;stroke:#d2faff;stroke-width:.8;opacity:.68}.holo-face .eye{fill:#c9f8ff;filter:url(#neon)}.holo-face .scan{stroke:#d6fbff;stroke-width:1.3;opacity:.85;filter:url(#neon);animation:faceScan 4.6s linear infinite}
-.holo-face .mesh{fill:none;stroke:#52d8ff;stroke-width:.65;opacity:.34;stroke-dasharray:2 5}.holo-face .glitch{stroke:#b7f5ff;stroke-width:2;opacity:.38;animation:glint 3.8s steps(2,end) infinite}
+.holo-face .mesh{fill:none;stroke:#52d8ff;stroke-width:.65;opacity:.34;stroke-dasharray:2 5}.holo-face .glitch{stroke:#b7f5ff;stroke-width:2;opacity:.38;animation:glint 3.8s steps(2,end) infinite}.core{display:contents}.core.listening .holo-face{filter:drop-shadow(0 0 25px #62eaffaa);animation:faceFloat 1.8s ease-in-out infinite}.core.thinking .holo-face{filter:drop-shadow(0 0 30px #65aaffaa);animation:faceFloat 2.4s ease-in-out infinite}.core.speaking .holo-face{filter:drop-shadow(0 0 34px #8af7ffdd);animation:faceFloat 1.4s ease-in-out infinite}
 .holo-particle{position:absolute;width:3px;height:3px;border-radius:50%;background:#a9f4ff;box-shadow:0 0 12px 3px #3ccfff88;animation:particleRise 5s linear infinite}.p1{left:16%;bottom:25%}.p2{right:18%;bottom:34%;animation-delay:1.3s}.p3{left:27%;top:28%;animation-delay:2.1s}.p4{right:27%;top:35%;animation-delay:.7s}
 .holo-readout{position:absolute;top:18%;left:2%;color:#7bbbd0;font:8px/1.8 ui-monospace,monospace;letter-spacing:1px;text-align:left}.holo-readout.right{left:auto;right:1%;text-align:right}.holo-readout b{display:block;color:#b6efff;font-weight:500}
 .hero h2{margin:4px 0 8px;font-size:clamp(22px,3vw,29px);font-weight:430;letter-spacing:.1px}.hero p{margin:0;color:var(--muted);font-size:11px;letter-spacing:.4px}
@@ -58,7 +58,7 @@ button,input,select{font:inherit}button{cursor:pointer;-webkit-tap-highlight-col
 <section class="hero" id="hero">
 <div class="eyebrow">PRESENÇA DIGITAL • INTERFACE HOLOGRÁFICA</div>
 <div class="holo-stage" aria-label="Representação holográfica animada do J.A.R.V.I.S.">
-<div class="holo-grid"></div><div class="holo-ring"></div>
+<div class="core" id="core"><div class="holo-grid"></div><div class="holo-ring"></div>
 <div class="holo-readout"><b>HOLO / 01</b>IDENTIDADE<br>ONLINE<br>LATÊNCIA: --</div>
 <div class="holo-readout right"><b>NEURAL LINK</b>SCAN: ACTIVE<br>VOICE: READY<br>CORE: STABLE</div>
 <svg class="holo-face" viewBox="0 0 360 430" role="img" aria-label="Rosto humanoide holográfico azul">
@@ -83,7 +83,7 @@ button,input,select{font:inherit}button{cursor:pointer;-webkit-tap-highlight-col
 <path class="glitch" d="M83 154 H125 M236 154 H277 M91 258 H123 M237 258 H269"/>
 <path class="scan" d="M70 0 H290" />
 </svg>
-<div class="holo-particle p1"></div><div class="holo-particle p2"></div><div class="holo-particle p3"></div><div class="holo-particle p4"></div>
+<div class="holo-particle p1"></div><div class="holo-particle p2"></div><div class="holo-particle p3"></div><div class="holo-particle p4"></div></div>
 </div>
 <h2 id="greeting">À sua disposição.</h2><p id="subline">Presença holográfica em espera • aguardando instruções</p>
 <div class="voice-orb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>

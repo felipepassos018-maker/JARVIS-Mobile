@@ -88,3 +88,13 @@ test("British Helios preview is explicit, protected, and user initiated", () => 
   assert.match(html, /RELEASE 1\.2/);
   assert.match(serviceWorker, /jarvis-mobile-v15/);
 });
+
+
+test("voice lab offers British English and Brazilian Portuguese neural previews", () => {
+  assert.match(html, /id="testBritishVoice"/);
+  assert.match(html, /id="testBrazilianVoice"/);
+  assert.match(html, /generateVoicePreview\('pt-BR'/);
+  assert.match(html, /generateVoicePreview\('en-GB'/);
+  assert.match(html, /RELEASE 1\.3/);
+  assert.match(serviceWorker, /jarvis-mobile-v16/);
+});

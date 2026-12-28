@@ -70,7 +70,7 @@ export default {
     let body;
     try {
       const rawBody = await request.text();
-      if (rawBody.length > 65536) return json({ error: "A requisição excede o limite de 64 KB." }, 413);
+      if (new TextEncoder().encode(rawBody).byteLength > 65536) return json({ error: "A requisição excede o limite de 64 KB." }, 413);
       body = JSON.parse(rawBody);
     } catch {
       return json({ error: "Envie um JSON válido." }, 400);
@@ -143,8 +143,8 @@ export default {
         result?.response?.choices?.[0]?.message?.content,
         result?.result?.choices?.[0]?.message?.content,
         result?.result?.response?.choices?.[0]?.message?.content,
-        result?.choices?.[0]?.message?.reasoning,
-        result?.response?.choices?.[0]?.message?.reasoning
+
+
       ];
       const rawAnswer = candidates.find(value =>
         typeof value === "string" || Array.isArray(value)

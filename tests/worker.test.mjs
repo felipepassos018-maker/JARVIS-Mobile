@@ -35,3 +35,27 @@ test("PWA manifest is valid JSON", async () => {
   assert.equal(data.name, "J.A.R.V.I.S. Mobile");
   assert.ok(data.start_url);
 });
+
+test("UTF-8 byte limit rejects oversized multibyte payloads", async () => {
+  const huge = "😀".repeat(20000);
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: huge }] } }), env);
+  assert.equal(r.status, 413);
+});
+test("last message must be from the user", async () => {
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "assistant", content: "Somente resposta" }] } }), env);
+  assert.equal(r.status, 400);
+});
+test("reasoning-only model output is never exposed as the answer", async () => {
+  const e = { ...env, AI: { run: async () => ({ choices: [{ message: { reasoning: "internal reasoning must stay hidden" } }] }) } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "teste" }] } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 502);
+  assert.doesNotMatch(JSON.stringify(d), /internal reasoning must stay hidden/);
+});
+test("frontend builds a bounded request body", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const match = html.match(/function buildRequestBody\(\)\{[\s\S]*?\}\nlet requestBusy=false;/);
+  assert.ok(match, "request body builder must exist before request lock");
+  assert.match(match[0], /byteLength/);
+  assert.match(match[0], /slice\(-40\)/);
+});

@@ -17,7 +17,7 @@ Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloud
 
 ## Segurança e limitações
 - A memória fica no armazenamento local deste navegador; não sincroniza entre dispositivos e pode ser apagada ao limpar os dados do site.
-- A chave é armazenada no navegador para este protótipo. Isso não é adequado para autenticação pública/multiusuário; não reutilize senhas importantes.
+- A chave privada é mantida apenas na memória da página durante a sessão e não é persistida no armazenamento do navegador. Será necessário digitá-la novamente após recarregar/fechar a página. Isso reduz a exposição em repouso, mas não substitui autenticação por usuário, proteção contra XSS ou rate limiting.
 - CORS restringe navegadores, mas não bloqueia chamadas diretas por scripts externos. Uma versão pública precisa de autenticação por usuário, rate limiting e armazenamento seguro no servidor.
 - O microfone é ativado somente após toque; uma PWA no iOS não mantém palavra de ativação permanente nem execução contínua em segundo plano.
 - Ações externas importantes exigem autorização; esta versão ainda não possui integrações de execução.

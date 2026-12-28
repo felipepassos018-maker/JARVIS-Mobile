@@ -80,8 +80,45 @@ export default {
 
     if (isVoiceRequest) {
       const text = typeof body.text === "string" ? body.text.trim() : "";
+      const language = body.language === "pt-BR" ? "pt-BR" : "en-GB";
       if (!text) return json({ error: "Informe o texto para sintetizar." }, 400);
-      if (text.length > 400) return json({ error: "A prévia de voz aceita até 400 caracteres." }, 413);
+      if (text.length > 1200) return json({ error: "A prévia de voz aceita até 1.200 caracteres." }, 413);
+
+      if (env.DEEPGRAM_API_KEY) {
+        const model = language === "pt-BR" ? "flux-renato-pt" : "flux-jack-en";
+        try {
+          const response = await fetch("https://api.deepgram.com/v2/speak?model=" + model + "&encoding=mp3", {
+            method: "POST",
+            headers: {
+              "Authorization": "Token " + env.DEEPGRAM_API_KEY,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ text })
+          });
+          if (!response.ok) {
+            console.error("JARVIS Flux TTS failed:", response.status);
+            return json({ error: "O serviço de voz Flux não conseguiu gerar o áudio. Verifique a chave e os créditos gratuitos." }, 502);
+          }
+          const headers = new Headers(response.headers);
+          headers.set("Access-Control-Allow-Origin", APP_ORIGIN);
+          headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+          headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+          headers.set("Access-Control-Expose-Headers", "X-JARVIS-Voice");
+          headers.set("Cache-Control", "no-store");
+          headers.set("Vary", "Origin");
+          headers.set("X-JARVIS-Voice", model);
+          if (!headers.has("Content-Type")) headers.set("Content-Type", "audio/mpeg");
+          return new Response(response.body, { status: response.status, headers });
+        } catch (error) {
+          console.error("JARVIS Flux TTS request failed:", String(error?.message || error).slice(0, 300));
+          return json({ error: "Não foi possível conectar ao serviço de voz Flux." }, 502);
+        }
+      }
+
+      if (language === "pt-BR") {
+        return json({ error: "A voz neural em português precisa da chave opcional DEEPGRAM_API_KEY. O teste britânico continua disponível sem essa chave." }, 503);
+      }
+      if (text.length > 400) return json({ error: "A prévia Helios aceita até 400 caracteres." }, 413);
       try {
         const audio = await env.AI.run("@cf/deepgram/aura-1", {
           text,
@@ -93,8 +130,10 @@ export default {
         headers.set("Access-Control-Allow-Origin", APP_ORIGIN);
         headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
         headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+        headers.set("Access-Control-Expose-Headers", "X-JARVIS-Voice");
         headers.set("Cache-Control", "no-store");
         headers.set("Vary", "Origin");
+        headers.set("X-JARVIS-Voice", "aura-helios-en");
         if (!headers.has("Content-Type")) headers.set("Content-Type", "audio/mpeg");
         return new Response(audio.body, { status: audio.status, headers });
       } catch (error) {
@@ -102,7 +141,6 @@ export default {
         return json({ error: "Não foi possível gerar a prévia de voz britânica agora." }, 502);
       }
     }
-
     if (!Array.isArray(body.messages) || body.messages.length === 0) {
       return json({ error: "A conversa está vazia." }, 400);
     }

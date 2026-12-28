@@ -146,9 +146,15 @@ export default {
 
 
       ];
-      const rawAnswer = candidates.find(value =>
-        typeof value === "string" || Array.isArray(value)
-      ) ?? "";
+      const hasUsableText = value => {
+        if (typeof value === "string") return value.trim().length > 0;
+        if (!Array.isArray(value)) return false;
+        return value.some(part =>
+          (typeof part === "string" && part.trim().length > 0) ||
+          (typeof part?.text === "string" && part.text.trim().length > 0)
+        );
+      };
+      const rawAnswer = candidates.find(hasUsableText) ?? "";
       const answer = typeof rawAnswer === "string"
         ? rawAnswer.trim()
         : Array.isArray(rawAnswer)

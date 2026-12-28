@@ -1,12 +1,13 @@
 {
   "name": "J.A.R.V.I.S. Mobile",
   "short_name": "J.A.R.V.I.S.",
-  "description": "Interface pessoal de inteligência J.A.R.V.I.S.",
+  "description": "Sistema pessoal de inteligência, memória e comando.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#050b13",
-  "theme_color": "#050b13",
+  "orientation": "portrait",
+  "background_color": "#030810",
+  "theme_color": "#030810",
   "icons": [
     {
       "src": "./icon.svg",

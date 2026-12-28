@@ -113,7 +113,7 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /autoVoiceBeforeImmersive=autoVoice/);
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
-  assert.match(html, /RELEASE 1\\.5/);
+  assert.ok(html.includes("RELEASE 1.5"));
   assert.match(serviceWorker, /jarvis-mobile-v18/);
 });
 

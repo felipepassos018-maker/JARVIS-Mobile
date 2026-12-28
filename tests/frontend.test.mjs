@@ -43,3 +43,12 @@ test("Worker enforces the configured origin and private bearer key", () => {
   assert.match(worker, /origin !== APP_ORIGIN/);
   assert.match(worker, /authorization !== `Bearer \$\{env\.JARVIS_ACCESS_KEY\}`/);
 });
+
+
+test("frontend supports explicit, bounded user-controlled long-term memories", () => {
+  assert.match(html, /lembre que|memorize que|guarde que/i);
+  assert.match(html, /facts\.items\.slice\(-50\)/);
+  assert.match(html, /memory\.facts=/);
+  assert.match(html, /o que você lembra|o que voce lembra/i);
+  assert.match(html, /localStorage\.removeItem\('jarvis_facts'\)/);
+});

@@ -38,3 +38,11 @@ Com Node.js 22: `node --test tests/*.test.mjs`. O GitHub Actions executa a suít
 - A prévia é em inglês; não é uma imitação de Paul Bettany e não substitui a síntese em português do iOS.
 - O endpoint limita cada texto a 400 caracteres e só é chamado quando o usuário toca no botão.
 - Workers AI compartilha uma cota gratuita diária entre modelos; o uso de voz consome essa mesma cota. Não habilite um plano pago para este recurso.
+
+
+## Voz neural opcional
+- O endpoint protegido `/speak` aceita prévias em inglês britânico e português brasileiro.
+- Sem `DEEPGRAM_API_KEY`, o teste inglês usa Deepgram Aura-1 Helios via Workers AI; o teste pt-BR informa que a chave opcional ainda não foi configurada.
+- Com o secret `DEEPGRAM_API_KEY` no Worker, usa Deepgram Flux TTS: `flux-jack-en` para inglês britânico e `flux-renato-pt` para português brasileiro.
+- Nunca coloque a chave no HTML, no GitHub ou no campo de chave J.A.R.V.I.S.; configure-a somente como secret no Cloudflare.
+- A Deepgram anuncia US$ 200 em créditos iniciais sem cartão de crédito e sem expiração. É crédito promocional finito; não configure recarga automática nem método de pagamento. Quando o crédito terminar, desative a integração ou as chamadas falharão até haver saldo.

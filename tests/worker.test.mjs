@@ -78,7 +78,7 @@ test("notes storage failure is handled without breaking the UI", async () => {
 
 test("automatic voice does not speak the temporary thinking message", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /autoVoice&&!\/^Consultando o núcleo\/i\.test\(t\)/);
+  assert.match(html, /if\(autoVoice&&!\/\^Consultando o núcleo\/i\.test\(t\)\)/);
 });
 test("selected Portuguese voice is persisted on this device", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");

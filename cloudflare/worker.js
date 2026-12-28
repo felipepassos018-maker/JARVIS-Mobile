@@ -87,8 +87,8 @@ export default {
     const userMessages = messages.filter(m => m.role === "user").map(m => m.content);
     const userHistory = userMessages.join("\n");
     const rememberedFacts = [];
-    const nameMatches = [...userHistory.matchAll(/\bmeu nome é\s+([A-ZÀ-ÖØ-Þ][\p{L}'-]*(?:\s+(?:(?:da|de|do|das|dos|e)\s+)?[A-ZÀ-ÖØ-Þ][\p{L}'-]*){0,3})/gu)];
-    const projectMatches = [...userHistory.matchAll(/\b(projeto\s+[A-ZÀ-ÖØ-Þ][\p{L}\d-]*(?:\s+(?:(?:da|de|do|das|dos|e)\s+)?[A-ZÀ-ÖØ-Þ][\p{L}\d-]*){0,3})/gu)];
+    const nameMatches = [...userHistory.matchAll(/\b[Mm]eu nome [ée]\s+([A-ZÀ-ÖØ-Þ][\p{L}'-]*(?:\s+(?:(?:da|de|do|das|dos|e)\s+)?[A-ZÀ-ÖØ-Þ][\p{L}'-]*){0,3})/gu)];
+    const projectMatches = [...userHistory.matchAll(/\b([Pp]rojeto\s+[A-ZÀ-ÖØ-Þ][\p{L}\d-]*(?:\s+(?:(?:da|de|do|das|dos|e)\s+)?[A-ZÀ-ÖØ-Þ][\p{L}\d-]*){0,3})/gu)];
     const userName = nameMatches.length ? nameMatches[nameMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
     const projectName = projectMatches.length ? projectMatches[projectMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
     if (userName) rememberedFacts.push("Nome informado pelo usuário: " + userName);

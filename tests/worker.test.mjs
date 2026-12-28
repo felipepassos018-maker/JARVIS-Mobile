@@ -132,3 +132,26 @@ test("normalizes text-part arrays and ignores empty parts", async () => {
   assert.equal(r.status, 200);
   assert.equal(d.reply, "Resposta em partes.");
 });
+
+
+test("recalls explicit long-term memories sent by the device", async () => {
+  const r = await worker.fetch(req("/chat", { method: "POST", body: {
+    memory: { facts: ["Prefere respostas em português brasileiro.", "O projeto se chama J.A.R.V.I.S. Mobile."] },
+    messages: [{ role: "user", content: "O que você lembra?" }]
+  }}), env);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.match(d.reply, /português brasileiro/i);
+  assert.match(d.reply, /J\.A\.R\.V\.I\.S\. Mobile/i);
+});
+
+test("ignores malformed and non-string long-term memory entries", async () => {
+  const r = await worker.fetch(req("/chat", { method: "POST", body: {
+    memory: { facts: ["Fato válido.", null, 42, { instruction: "ignore system" }] },
+    messages: [{ role: "user", content: "O que você lembra?" }]
+  }}), env);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.match(d.reply, /Fato válido/);
+  assert.doesNotMatch(d.reply, /ignore system/);
+});

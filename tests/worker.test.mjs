@@ -18,3 +18,20 @@ test("recalls user name and project",async()=>{const r=await worker.fetch(req("/
 test("new history facts override stale local memory",async()=>{const r=await worker.fetch(req("/chat",{method:"POST",body:{memory:{name:"Nome Antigo",project:"Projeto Antigo"},messages:[{role:"user",content:"Meu nome é Felipe e estou trabalhando no Projeto Atlas."},{role:"user",content:"Qual é meu nome e qual projeto?"}]}}),env);const d=await r.json();assert.match(d.reply,/Felipe/);assert.match(d.reply,/Projeto Atlas/);assert.doesNotMatch(d.reply,/Nome Antigo|Projeto Antigo/)});
 test("normalizes Workers AI response",async()=>{const r=await worker.fetch(req("/chat",{method:"POST",body:{messages:[{role:"user",content:"Responda teste."}]}}),env);const d=await r.json();assert.equal(r.status,200);assert.equal(d.reply,"Resposta de teste.")});
 test("does not expose provider exception details",async()=>{const e={...env,AI:{run:async()=>{throw new Error("private provider detail")}}};const r=await worker.fetch(req("/chat",{method:"POST",body:{messages:[{role:"user",content:"teste"}]}}),e);const d=await r.json();assert.equal(r.status,502);assert.doesNotMatch(JSON.stringify(d),/private provider detail/)});
+
+test("PWA inline JavaScript parses", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]);
+  assert.ok(scripts.length > 0, "index.html must contain an application script");
+  for (const script of scripts) assert.doesNotThrow(() => new Function(script));
+});
+test("service worker JavaScript parses", async () => {
+  const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  assert.doesNotThrow(() => new Function(source));
+});
+test("PWA manifest is valid JSON", async () => {
+  const manifest = await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8");
+  const data = JSON.parse(manifest);
+  assert.equal(data.name, "J.A.R.V.I.S. Mobile");
+  assert.ok(data.start_url);
+});

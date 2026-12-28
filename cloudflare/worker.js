@@ -91,7 +91,7 @@ export default {
     try {
       const result = await env.AI.run(MODEL, {
         messages: [system, ...messages],
-        max_completion_tokens: 2048,
+        max_completion_tokens: 4096,
         temperature: 0.65,
         // Disable GLM-4.7-Flash's reasoning/thinking output so only the final answer is returned.
         reasoning_effort: null,

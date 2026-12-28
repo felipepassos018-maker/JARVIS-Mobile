@@ -21,7 +21,7 @@ test("does not expose provider exception details",async()=>{const e={...env,AI:{
 
 test("PWA inline JavaScript parses", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
   assert.ok(scripts.length > 0, "index.html must contain an application script");
   for (const script of scripts) assert.doesNotThrow(() => new Function(script));
 });

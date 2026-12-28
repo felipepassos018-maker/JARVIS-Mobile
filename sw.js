@@ -1,4 +1,4 @@
-const CACHE='jarvis-mobile-v10';
+const CACHE='jarvis-mobile-v11';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install', event => {

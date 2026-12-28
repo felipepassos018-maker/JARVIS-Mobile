@@ -1,7 +1,7 @@
 {
   "name": "J.A.R.V.I.S. Mobile",
   "short_name": "J.A.R.V.I.S.",
-  "description": "Assistente pessoal com presença holográfica, conversa por voz e memória local.",
+  "description": "Assistente pessoal com avatar holográfico animado, conversa por voz contínua e memória local.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

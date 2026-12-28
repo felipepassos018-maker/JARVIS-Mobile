@@ -61,8 +61,8 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v15/);
-  assert.match(html, /RELEASE 1\.2/);
+  assert.match(serviceWorker, /jarvis-mobile-v16/);
+  assert.match(html, /RELEASE 1\\.3/);
   assert.match(html, /O que você lembra/);
 });
 
@@ -85,8 +85,8 @@ test("British Helios preview is explicit, protected, and user initiated", () => 
   assert.match(html, /API_URL\.replace\('\/chat','\/speak'\)/);
   assert.match(html, /'Authorization':'Bearer '\+key/);
   assert.match(html, /voicePreview/);
-  assert.match(html, /RELEASE 1\.2/);
-  assert.match(serviceWorker, /jarvis-mobile-v15/);
+  assert.match(html, /RELEASE 1\\.3/);
+  assert.match(serviceWorker, /jarvis-mobile-v16/);
 });
 
 

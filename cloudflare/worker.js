@@ -46,7 +46,8 @@ export default {
       });
     }
 
-    if (url.pathname !== "/chat" || request.method !== "POST") {
+    const isVoiceRequest = url.pathname === "/speak";
+    if ((!isVoiceRequest && url.pathname !== "/chat") || request.method !== "POST") {
       return json({ error: "Endpoint not found" }, 404);
     }
 
@@ -76,6 +77,31 @@ export default {
       return json({ error: "Envie um JSON válido." }, 400);
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "O corpo da requisição deve ser um objeto JSON." }, 400);
+
+    if (isVoiceRequest) {
+      const text = typeof body.text === "string" ? body.text.trim() : "";
+      if (!text) return json({ error: "Informe o texto para sintetizar." }, 400);
+      if (text.length > 400) return json({ error: "A prévia de voz aceita até 400 caracteres." }, 413);
+      try {
+        const audio = await env.AI.run("@cf/deepgram/aura-1", {
+          text,
+          speaker: "helios",
+          encoding: "mp3"
+        }, { returnRawResponse: true });
+        if (!(audio instanceof Response)) return json({ error: "O serviço de voz retornou um formato inesperado." }, 502);
+        const headers = new Headers(audio.headers);
+        headers.set("Access-Control-Allow-Origin", APP_ORIGIN);
+        headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+        headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+        headers.set("Cache-Control", "no-store");
+        headers.set("Vary", "Origin");
+        if (!headers.has("Content-Type")) headers.set("Content-Type", "audio/mpeg");
+        return new Response(audio.body, { status: audio.status, headers });
+      } catch (error) {
+        console.error("JARVIS voice preview failed:", String(error?.message || error).slice(0, 300));
+        return json({ error: "Não foi possível gerar a prévia de voz britânica agora." }, 502);
+      }
+    }
 
     if (!Array.isArray(body.messages) || body.messages.length === 0) {
       return json({ error: "A conversa está vazia." }, 400);

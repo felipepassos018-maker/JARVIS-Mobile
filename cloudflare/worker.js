@@ -89,8 +89,11 @@ export default {
     const rememberedFacts = [];
     const nameMatches = [...userHistory.matchAll(/\b[Mm]eu nome [ée]\s+([A-ZÀ-ÖØ-Þ][\p{L}'-]*(?:\s+(?:(?:da|de|do|das|dos|e)\s+)?[A-ZÀ-ÖØ-Þ][\p{L}'-]*){0,3})/gu)];
     const projectMatches = [...userHistory.matchAll(/\b([Pp]rojeto\s+[A-ZÀ-ÖØ-Þ][\p{L}\d-]*(?:\s+(?:(?:da|de|do|das|dos|e)\s+)?[A-ZÀ-ÖØ-Þ][\p{L}\d-]*){0,3})/gu)];
-    const userName = nameMatches.length ? nameMatches[nameMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
-    const projectName = projectMatches.length ? projectMatches[projectMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
+    const savedMemory = body.memory && typeof body.memory === "object" ? body.memory : {};
+    const historyName = nameMatches.length ? nameMatches[nameMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
+    const historyProject = projectMatches.length ? projectMatches[projectMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
+    const userName = (typeof savedMemory.name === "string" && savedMemory.name.trim()) ? savedMemory.name.trim().slice(0, 100) : historyName;
+    const projectName = (typeof savedMemory.project === "string" && savedMemory.project.trim()) ? savedMemory.project.trim().slice(0, 120) : historyProject;
     if (userName) rememberedFacts.push("Nome informado pelo usuário: " + userName);
     if (projectName) rememberedFacts.push("Projeto mencionado pelo usuário: " + projectName);
 

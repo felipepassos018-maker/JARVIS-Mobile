@@ -100,7 +100,7 @@ test("voice lab offers British English and Brazilian Portuguese neural previews"
 });
 
 
-test("release 1.4 includes an animated holographic face and immersive voice mode", () => {
+test("release 1.5 includes an animated holographic face and immersive voice mode", () => {
   assert.match(html, /class="holo-face"/);
   assert.match(html, /class="core" id="core"/);
   assert.match(html, /\.core\.listening \.holo-face/);
@@ -113,7 +113,7 @@ test("release 1.4 includes an animated holographic face and immersive voice mode
   assert.match(html, /autoVoiceBeforeImmersive=autoVoice/);
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
-  assert.match(html, /RELEASE 1\.4/);
+  assert.match(html, /RELEASE 1\\.5/);
   assert.match(serviceWorker, /jarvis-mobile-v18/);
 });
 

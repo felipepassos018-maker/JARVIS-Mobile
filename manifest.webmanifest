@@ -1,7 +1,7 @@
 {
   "name": "J.A.R.V.I.S. Mobile",
   "short_name": "J.A.R.V.I.S.",
-  "description": "Sistema pessoal de inteligência, memória e comando.",
+  "description": "Assistente pessoal com presença holográfica, conversa por voz e memória local.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

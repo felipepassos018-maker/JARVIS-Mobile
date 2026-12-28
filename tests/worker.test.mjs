@@ -95,3 +95,16 @@ test("new user input cancels ongoing speech before processing", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /requestBusy=true;if\('speechSynthesis'in window\)speechSynthesis\.cancel\(\)/);
 });
+
+test("voice selector prioritizes available masculine Portuguese voices and exposes preview", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /function preferredPortugueseVoice\(voices\)/);
+  assert.match(html, /maleHints\.test\(v\.name\)/);
+  assert.match(html, /id="testVoice"/);
+  assert.match(html, /À sua disposição\. Sistemas operacionais/);
+});
+test("voice selection preserves the actual installed voice language", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /u\.lang=chosen\?\.lang\|\|'pt-BR'/);
+  assert.match(html, /localStorage\.setItem\('jarvis_voice_choice'/);
+});

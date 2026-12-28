@@ -108,3 +108,11 @@ test("voice selection preserves the actual installed voice language", async () =
   assert.match(html, /u\.lang=chosen\?\.lang\|\|'pt-BR'/);
   assert.match(html, /localStorage\.setItem\('jarvis_voice_choice'/);
 });
+
+
+test("frontend never persists the private access key", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /keyInput\.value=""/);
+  assert.match(html, /localStorage\.removeItem\("jarvis_access_key"\)/);
+  assert.doesNotMatch(html, /localStorage\.setItem\("jarvis_access_key"/);
+});

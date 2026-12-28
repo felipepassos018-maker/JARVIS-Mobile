@@ -106,6 +106,9 @@ test("release 1.4 includes an animated holographic face and immersive voice mode
   assert.match(html, /@keyframes faceFloat/);
   assert.match(html, /@keyframes faceScan/);
   assert.match(html, /id="voiceImmersive"/);
+  assert.match(html, /id="voiceTalk"/);
+  assert.match(html, /autoVoiceBeforeImmersive=autoVoice/);
+  assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
   assert.match(html, /RELEASE 1\.4/);
   assert.match(serviceWorker, /jarvis-mobile-v17/);

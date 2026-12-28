@@ -78,3 +78,13 @@ test("voice selector identifies available British English voices for audition", 
   assert.match(html, /britânica/);
   assert.match(html, /Good evening\. All systems are operational/);
 });
+
+
+test("British Helios preview is explicit, protected, and user initiated", () => {
+  assert.match(html, /id="testBritishVoice"/);
+  assert.match(html, /API_URL\.replace\('\/chat','\/speak'\)/);
+  assert.match(html, /Authorization:'Bearer '\+key/);
+  assert.match(html, /voicePreview/);
+  assert.match(html, /RELEASE 1\.2/);
+  assert.match(serviceWorker, /jarvis-mobile-v15/);
+});

@@ -155,3 +155,28 @@ test("ignores malformed and non-string long-term memory entries", async () => {
   assert.match(d.reply, /Fato válido/);
   assert.doesNotMatch(d.reply, /ignore system/);
 });
+
+
+test("British Helios voice preview requires valid bearer auth and returns audio", async () => {
+  const e = { ...env, AI: { run: async (model, input, options) => {
+    assert.equal(model, "@cf/deepgram/aura-1");
+    assert.equal(input.speaker, "helios");
+    assert.equal(input.encoding, "mp3");
+    assert.equal(options.returnRawResponse, true);
+    return new Response("mock-audio", { headers: { "Content-Type": "audio/mpeg" } });
+  } } };
+  const r = await worker.fetch(req("/speak", { method: "POST", body: { text: "Good evening." } }), e);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("Content-Type"), /audio\/mpeg/);
+  assert.equal(await r.text(), "mock-audio");
+});
+
+test("British Helios voice preview rejects oversized text", async () => {
+  const r = await worker.fetch(req("/speak", { method: "POST", body: { text: "x".repeat(401) } }), env);
+  assert.equal(r.status, 413);
+});
+
+test("British Helios voice preview rejects missing text", async () => {
+  const r = await worker.fetch(req("/speak", { method: "POST", body: {} }), env);
+  assert.equal(r.status, 400);
+});

@@ -93,8 +93,8 @@ export default {
         messages: [system, ...messages],
         max_completion_tokens: 4096,
         temperature: 0.65,
-        frequency_penalty: 0.4,
-        presence_penalty: 0.2,
+        frequency_penalty: 1.0,
+        presence_penalty: 0.0,
         // Disable GLM-4.7-Flash's reasoning/thinking output so only the final answer is returned.
         reasoning_effort: null,
         chat_template_kwargs: {
@@ -134,7 +134,16 @@ export default {
           }
         }, 502);
       }
-      return json({ reply: answer, model: MODEL });
+      const choice = result?.choices?.[0] || result?.response?.choices?.[0] || result?.result?.choices?.[0] || null;
+      return json({
+        reply: answer,
+        model: MODEL,
+        generation: {
+          finishReason: choice?.finish_reason || choice?.finishReason || null,
+          usage: result?.usage || result?.response?.usage || result?.result?.usage || null,
+          outputCharacters: answer.length
+        }
+      });
     } catch (error) {
       return json({ error: "Falha ao consultar o modelo de IA.", detail: String(error?.message || error).slice(0, 300) }, 502);
     }

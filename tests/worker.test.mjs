@@ -59,3 +59,19 @@ test("frontend builds a bounded request body", async () => {
   assert.match(match[0], /byteLength/);
   assert.match(match[0], /slice\(-40\)/);
 });
+
+test("frontend exposes a real core health check", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /async function checkCoreHealth\(\)/);
+  assert.match(html, /API_URL\.replace/);
+  assert.match(html, /NÚCLEO OFFLINE/);
+  assert.match(html, /checkCoreHealth\(\)/);
+});
+test("frontend reports timeout errors clearly", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /Tempo esgotado \(30 s\)/);
+});
+test("notes storage failure is handled without breaking the UI", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /armazenamento deste navegador pode estar cheio ou bloqueado/);
+});

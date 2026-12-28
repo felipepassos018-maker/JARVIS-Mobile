@@ -3,6 +3,8 @@
 Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloudflare Workers e memória local no dispositivo.
 
 ## Recursos implementados
+- Painel HUD futurista com identidade visual original e estados visuais do núcleo.
+- Verificação automática de disponibilidade do Worker na abertura do app.
 - Interface responsiva para iPhone e outros dispositivos.
 - Conversa com Cloudflare Workers AI mediante chave de acesso.
 - Histórico local limitado a 40 mensagens e fatos pessoais explícitos recuperáveis.

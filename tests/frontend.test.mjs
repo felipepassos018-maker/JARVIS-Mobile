@@ -85,7 +85,7 @@ test("British Helios preview is explicit, protected, and user initiated", () => 
   assert.match(html, /API_URL\.replace\('\/chat','\/speak'\)/);
   assert.match(html, /'Authorization':'Bearer '\+key/);
   assert.match(html, /voicePreview/);
-  assert.match(html, /RELEASE 1\\.3/);
+  assert.ok(html.includes("RELEASE 1.3"));
   assert.match(serviceWorker, /jarvis-mobile-v16/);
 });
 

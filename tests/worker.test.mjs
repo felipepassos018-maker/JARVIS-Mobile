@@ -80,10 +80,13 @@ test("automatic voice does not speak the temporary thinking message", async () =
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /if\(autoVoice&&!\/\^Consultando o núcleo\/i\.test\(t\)\)/);
 });
-test("selected Portuguese voice is persisted on this device", async () => {
+
+test("voice interface uses one JARVIS identity and routes speech through neural playback", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /jarvis_voice_choice/);
-  assert.match(html, /voiceChoice\.addEventListener\('change'/);
+  assert.match(html, /Perfil vocal único J\.A\.R\.V\.I\.S\./);
+  assert.doesNotMatch(html, /id="voiceChoice"|jarvis_voice_choice/);
+  assert.match(html, /audioContext\.decodeAudioData\(bytes\)/);
+  assert.match(html, /language:'pt-BR'/);
 });
 test("AI requests expose a processing state in the core", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
@@ -96,18 +99,8 @@ test("new user input cancels ongoing speech before processing", async () => {
   assert.match(html, /requestBusy=true;if\('speechSynthesis'in window\)speechSynthesis\.cancel\(\)/);
 });
 
-test("voice selector prioritizes available masculine Portuguese voices and exposes preview", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /function preferredPortugueseVoice\(voices\)/);
-  assert.match(html, /maleHints\.test\(v\.name\)/);
-  assert.match(html, /id="testVoice"/);
-  assert.match(html, /À sua disposição\. Sistemas operacionais/);
-});
-test("voice selection preserves the actual installed voice language", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /u\.lang=chosen\?\.lang\|\|'pt-BR'/);
-  assert.match(html, /localStorage\.setItem\('jarvis_voice_choice'/);
-});
+
+
 
 
 test("frontend never persists the private access key", async () => {

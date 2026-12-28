@@ -62,7 +62,7 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 test("PWA cache and visual release are versioned", () => {
   assert.match(serviceWorker, /jarvis-mobile-v16/);
-  assert.match(html, /RELEASE 1\\.3/);
+  assert.ok(html.includes("RELEASE 1.3"));
   assert.match(html, /O que você lembra/);
 });
 

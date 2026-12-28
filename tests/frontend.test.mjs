@@ -116,3 +116,16 @@ test("release 1.4 includes an animated holographic face and immersive voice mode
   assert.match(html, /RELEASE 1\.4/);
   assert.match(serviceWorker, /jarvis-mobile-v17/);
 });
+
+
+test("release 1.5 hologram includes lip sync, blink, and continuous voice session", () => {
+  assert.match(html, /id="mouth"/);
+  assert.match(html, /@keyframes lipSync/);
+  assert.match(html, /@keyframes blink/);
+  assert.match(html, /function scheduleVoiceCapture/);
+  assert.match(html, /voiceSessionActive/);
+  assert.match(html, /r\.continuous=false/);
+  assert.match(html, /r\.interimResults=true/);
+  assert.match(html, /pointermove/);
+  assert.match(html, /--tilt-x/);
+});

@@ -8,7 +8,9 @@ Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloud
 - Interface responsiva para iPhone e outros dispositivos.
 - Conversa com Cloudflare Workers AI mediante chave de acesso.
 - Histórico local limitado a 40 mensagens e fatos pessoais explícitos recuperáveis.
-- Notas locais, leitura em voz alta e reconhecimento manual de fala quando suportados.
+- Notas locais, leitura em voz alta, seleção de voz em português persistida no dispositivo e reconhecimento manual de fala quando suportados.
+- Voz automática opcional para respostas finais, sem narrar mensagens provisórias de processamento.
+- Núcleo visual com estados distintos de escuta, processamento e fala.
 - PWA com cache offline básico.
 - Timeout de 30 segundos e bloqueio de envios simultâneos na interface.
 - Testes automatizados para autenticação, CORS, validação, memória e falhas do Worker.

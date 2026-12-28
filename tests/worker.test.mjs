@@ -75,3 +75,23 @@ test("notes storage failure is handled without breaking the UI", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /armazenamento deste navegador pode estar cheio ou bloqueado/);
 });
+
+test("automatic voice does not speak the temporary thinking message", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /autoVoice&&!\/^Consultando o núcleo\/i\.test\(t\)/);
+});
+test("selected Portuguese voice is persisted on this device", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /jarvis_voice_choice/);
+  assert.match(html, /voiceChoice\.addEventListener\('change'/);
+});
+test("AI requests expose a processing state in the core", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /core\.classList\.add\('thinking'\)/);
+  assert.match(html, /PROCESSING/);
+  assert.match(html, /core\.classList\.remove\('thinking'\)/);
+});
+test("new user input cancels ongoing speech before processing", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /requestBusy=true;if\('speechSynthesis'in window\)speechSynthesis\.cancel\(\)/);
+});

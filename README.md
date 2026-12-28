@@ -7,7 +7,8 @@ Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloud
 - Verificação automática de disponibilidade do Worker na abertura do app.
 - Interface responsiva para iPhone e outros dispositivos.
 - Conversa com Cloudflare Workers AI mediante chave de acesso.
-- Histórico local limitado a 40 mensagens e fatos pessoais explícitos recuperáveis.
+- Histórico local limitado a 40 mensagens, fatos pessoais e até 50 memórias explícitas registradas por comando (“lembre que...”), recuperáveis em novas conversas no mesmo dispositivo.
+- Consulta local de memórias (“o que você lembra?”) e visualização/limpeza de notas e fatos salvos.
 - Notas locais, leitura em voz alta, seleção de voz em português persistida no dispositivo e reconhecimento manual de fala quando suportados.
 - Voz automática opcional para respostas finais, sem narrar mensagens provisórias de processamento.
 - Núcleo visual com estados distintos de escuta, processamento e fala.
@@ -16,7 +17,7 @@ Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloud
 - Testes automatizados para autenticação, CORS, validação, memória e falhas do Worker.
 
 ## Segurança e limitações
-- A memória fica no armazenamento local deste navegador; não sincroniza entre dispositivos e pode ser apagada ao limpar os dados do site.
+- A memória fica no armazenamento local deste navegador; inclui fatos e notas que você escolhe registrar, não sincroniza entre dispositivos e pode ser apagada ao limpar os dados do site. Evite guardar senhas, dados financeiros ou informações altamente sensíveis.
 - A chave privada é mantida apenas na memória da página durante a sessão e não é persistida no armazenamento do navegador. Será necessário digitá-la novamente após recarregar/fechar a página. Isso reduz a exposição em repouso, mas não substitui autenticação por usuário, proteção contra XSS ou rate limiting.
 - CORS restringe navegadores, mas não bloqueia chamadas diretas por scripts externos. Uma versão pública precisa de autenticação por usuário, rate limiting e armazenamento seguro no servidor.
 - O microfone é ativado somente após toque; uma PWA no iOS não mantém palavra de ativação permanente nem execução contínua em segundo plano.
@@ -24,7 +25,7 @@ Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloud
 - Workers AI está sujeito às cotas e condições do plano Cloudflare.
 
 ## Testes
-Com Node.js 22: `node --test tests/worker.test.mjs`. O GitHub Actions executa a suíte em cada push para `main` e em pull requests.
+Com Node.js 22: `node --test tests/*.test.mjs`. O GitHub Actions executa a suíte em cada push para `main` e em pull requests.
 
 ## Publicação
 - GitHub Pages: Settings → Pages → Deploy from a branch → `main` → `/(root)`.

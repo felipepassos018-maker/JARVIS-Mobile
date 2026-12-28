@@ -61,8 +61,8 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v18/);
-  assert.ok(html.includes("RELEASE 1.5"));
+  assert.match(serviceWorker, /jarvis-mobile-v19/);
+  assert.ok(html.includes("RELEASE 1.6"));
   assert.match(html, /O que você lembra/);
 });
 
@@ -73,30 +73,20 @@ test("cinematic interface has a responsive command layout for desktop and iPhone
   assert.match(html, /\.voice-session \.hero/);
 });
 
-test("voice selector identifies available British English voices for audition", () => {
-  assert.match(html, /en\(-\|_\)GB/);
-  assert.match(html, /britânica/);
-  assert.match(html, /Good evening\. All systems are operational/);
+test("JARVIS uses one consistent voice profile instead of a distracting device voice picker", () => {
+  assert.match(html, /Perfil vocal único J\.A\.R\.V\.I\.S\./);
+  assert.doesNotMatch(html, /id="voiceChoice"|id="testBritishVoice"|id="testBrazilianVoice"/);
+  assert.doesNotMatch(html, /jarvis_voice_choice/);
 });
 
-
-test("British Helios preview is explicit, protected, and user initiated", () => {
-  assert.match(html, /id="testBritishVoice"/);
+test("voice playback prefers protected Brazilian neural TTS and decodes audio through AudioContext", () => {
   assert.match(html, /API_URL\.replace\('\/chat','\/speak'\)/);
   assert.match(html, /'Authorization':'Bearer '\+key/);
-  assert.match(html, /voicePreview/);
-  assert.ok(html.includes("RELEASE 1.5"));
-  assert.match(serviceWorker, /jarvis-mobile-v18/);
-});
-
-
-test("voice lab offers British English and Brazilian Portuguese neural previews", () => {
-  assert.match(html, /id="testBritishVoice"/);
-  assert.match(html, /id="testBrazilianVoice"/);
-  assert.match(html, /generateVoicePreview\('pt-BR'/);
-  assert.match(html, /generateVoicePreview\('en-GB'/);
-  assert.ok(html.includes("RELEASE 1.5"));
-  assert.match(serviceWorker, /jarvis-mobile-v18/);
+  assert.match(html, /language:'pt-BR'/);
+  assert.match(html, /audioContext\.decodeAudioData\(bytes\)/);
+  assert.match(html, /source\.start\(0\)/);
+  assert.match(html, /function unlockAudio\(\)/);
+  assert.match(html, /Usando contingência local do iPhone/);
 });
 
 
@@ -113,8 +103,8 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /autoVoiceBeforeImmersive=autoVoice/);
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
-  assert.ok(html.includes("RELEASE 1.5"));
-  assert.match(serviceWorker, /jarvis-mobile-v18/);
+  assert.ok(html.includes("RELEASE 1.6"));
+  assert.match(serviceWorker, /jarvis-mobile-v19/);
 });
 
 

@@ -52,3 +52,9 @@ test("frontend supports explicit, bounded user-controlled long-term memories", (
   assert.match(html, /o que você lembra|o que voce lembra/i);
   assert.match(html, /localStorage\.removeItem\('jarvis_facts'\)/);
 });
+
+
+test("memory counter includes explicit long-term facts as well as notes", () => {
+  assert.match(html, /Array\.isArray\(facts\.items\)\?facts\.items\.length:0/);
+  assert.match(html, /total=noteCount\+factCount/);
+});

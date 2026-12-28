@@ -66,11 +66,11 @@ test("PWA cache and visual release are versioned", () => {
   assert.match(html, /O que você lembra/);
 });
 
-test("cinematic interface has desktop command layout and responsive iPhone layout", () => {
-  assert.match(html, /grid-template-columns:minmax\(340px/);
+test("cinematic interface has a responsive command layout for desktop and iPhone", () => {
+  assert.match(html, /grid-template-columns:minmax\(0,1fr\) minmax\(360px/);
   assert.match(html, /@media\(max-width:700px\)/);
   assert.match(html, /prefers-reduced-motion:reduce/);
-  assert.match(html, /\.shell>\.panel\{grid-column:2;grid-row:4\}/);
+  assert.match(html, /\.voice-session \.hero/);
 });
 
 test("voice selector identifies available British English voices for audition", () => {

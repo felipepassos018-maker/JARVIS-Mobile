@@ -60,8 +60,21 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 });
 
 
-test("PWA cache version is bumped for the memory release", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v13/);
-  assert.match(html, /BUILD 1\.0/);
+test("PWA cache and visual release are versioned", () => {
+  assert.match(serviceWorker, /jarvis-mobile-v14/);
+  assert.match(html, /RELEASE 1\.1/);
   assert.match(html, /O que você lembra/);
+});
+
+test("cinematic interface has desktop command layout and responsive iPhone layout", () => {
+  assert.match(html, /grid-template-columns:minmax\(340px/);
+  assert.match(html, /@media\(max-width:700px\)/);
+  assert.match(html, /prefers-reduced-motion:reduce/);
+  assert.match(html, /\.shell>\.panel\{grid-column:2;grid-row:4\}/);
+});
+
+test("voice selector identifies available British English voices for audition", () => {
+  assert.match(html, /en\(-\|_\)GB/);
+  assert.match(html, /britânica/);
+  assert.match(html, /Good evening\. All systems are operational/);
 });

@@ -76,8 +76,8 @@ export default {
 
     const messages = body.messages
       .filter(m => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string")
-      .slice(-12)
-      .map(m => ({ role: m.role, content: m.content.slice(0, 6000) }));
+      .slice(-40)
+      .map(m => ({ role: m.role, content: m.content.slice(0, 3000) }));
 
     if (!messages.length || messages[messages.length - 1].role !== "user") {
       return json({ error: "A última mensagem precisa ser do usuário." }, 400);

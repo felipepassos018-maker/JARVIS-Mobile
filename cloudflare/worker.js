@@ -94,7 +94,19 @@ export default {
         max_tokens: 700,
         temperature: 0.65
       });
-      const answer = result?.response || result?.result?.response || "";
+      // GLM-4.7-Flash may return an OpenAI-style choices array.
+      const rawAnswer =
+        result?.response ??
+        result?.result?.response ??
+        result?.choices?.[0]?.message?.content ??
+        result?.result?.choices?.[0]?.message?.content ??
+        result?.output_text ??
+        "";
+      const answer = typeof rawAnswer === "string"
+        ? rawAnswer.trim()
+        : Array.isArray(rawAnswer)
+          ? rawAnswer.map(part => typeof part === "string" ? part : part?.text || "").join("").trim()
+          : "";
       if (!answer) return json({ error: "O modelo não retornou uma resposta utilizável." }, 502);
       return json({ reply: answer, model: MODEL });
     } catch (error) {

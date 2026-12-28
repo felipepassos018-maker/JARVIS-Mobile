@@ -229,3 +229,22 @@ test("Portuguese neural preview is not silently synthesized with an English voic
   assert.equal(r.status, 503);
   assert.match(d.error, /DEEPGRAM_API_KEY/);
 });
+
+
+test("Deepgram neural voice works when Workers AI binding is unavailable", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => {
+    called = true;
+    return new Response("voice-without-ai", { headers: { "Content-Type": "audio/mpeg" } });
+  };
+  try {
+    const e = { JARVIS_ACCESS_KEY: secret, DEEPGRAM_API_KEY: "deepgram-test-secret" };
+    const r = await worker.fetch(req("/speak", { method: "POST", body: { text: "Boa noite.", language: "pt-BR" } }), e);
+    assert.equal(r.status, 200);
+    assert.equal(called, true);
+    assert.equal(await r.text(), "voice-without-ai");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

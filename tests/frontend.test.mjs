@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const worker = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+const avatar3d = await readFile(new URL("../avatar3d.js", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
 
 test("all inline frontend scripts are valid JavaScript", () => {
@@ -61,8 +62,8 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v19/);
-  assert.ok(html.includes("RELEASE 1.6"));
+  assert.match(serviceWorker, /jarvis-mobile-v20/);
+  assert.ok(html.includes("RELEASE 1.7"));
   assert.match(html, /O que você lembra/);
 });
 
@@ -90,6 +91,16 @@ test("voice playback prefers protected Brazilian neural TTS and decodes audio th
 });
 
 
+test("release 1.7 renders a procedural 3D face with WebGL and keeps the SVG fallback", () => {
+  assert.match(html, /id="avatar3d"/);
+  assert.match(html, /avatar3d\.js/);
+  assert.match(avatar3d, /getContext\("webgl"/);
+  assert.match(avatar3d, /gl\.drawElements\(gl\.TRIANGLES/);
+  assert.match(avatar3d, /function features\(/);
+  assert.doesNotThrow(() => new Function(avatar3d));
+  assert.match(serviceWorker, /avatar3d\.js/);
+});
+
 test("release 1.5 includes an animated holographic face and immersive voice mode", () => {
   assert.match(html, /class="holo-face"/);
   assert.match(html, /class="core" id="core"/);
@@ -103,8 +114,8 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /autoVoiceBeforeImmersive=autoVoice/);
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
-  assert.ok(html.includes("RELEASE 1.6"));
-  assert.match(serviceWorker, /jarvis-mobile-v19/);
+  assert.ok(html.includes("RELEASE 1.7"));
+  assert.match(serviceWorker, /jarvis-mobile-v20/);
 });
 
 

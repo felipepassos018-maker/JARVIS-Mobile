@@ -63,12 +63,19 @@ export default {
       return json({ error: "Acesso não autorizado." }, 401);
     }
 
+    const contentType = request.headers.get("Content-Type") || "";
+    if (!contentType.toLowerCase().includes("application/json")) return json({ error: "Content-Type deve ser application/json." }, 415);
+    const declaredLength = Number(request.headers.get("Content-Length") || 0);
+    if (declaredLength > 65536) return json({ error: "A requisição excede o limite de 64 KB." }, 413);
     let body;
     try {
-      body = await request.json();
+      const rawBody = await request.text();
+      if (rawBody.length > 65536) return json({ error: "A requisição excede o limite de 64 KB." }, 413);
+      body = JSON.parse(rawBody);
     } catch {
       return json({ error: "Envie um JSON válido." }, 400);
     }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "O corpo da requisição deve ser um objeto JSON." }, 400);
 
     if (!Array.isArray(body.messages) || body.messages.length === 0) {
       return json({ error: "A conversa está vazia." }, 400);
@@ -92,8 +99,9 @@ export default {
     const savedMemory = body.memory && typeof body.memory === "object" ? body.memory : {};
     const historyName = nameMatches.length ? nameMatches[nameMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
     const historyProject = projectMatches.length ? projectMatches[projectMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
-    const userName = (typeof savedMemory.name === "string" && savedMemory.name.trim()) ? savedMemory.name.trim().slice(0, 100) : historyName;
-    const projectName = (typeof savedMemory.project === "string" && savedMemory.project.trim()) ? savedMemory.project.trim().slice(0, 120) : historyProject;
+    // New explicit statements in the current history override older local facts.
+    const userName = historyName || ((typeof savedMemory.name === "string" && savedMemory.name.trim()) ? savedMemory.name.trim().slice(0, 100) : "");
+    const projectName = historyProject || ((typeof savedMemory.project === "string" && savedMemory.project.trim()) ? savedMemory.project.trim().slice(0, 120) : "");
     if (userName) rememberedFacts.push("Nome informado pelo usuário: " + userName);
     if (projectName) rememberedFacts.push("Projeto mencionado pelo usuário: " + projectName);
 
@@ -149,14 +157,7 @@ export default {
       if (!answer) {
         return json({
           error: "O modelo respondeu, mas o formato recebido não contém texto reconhecido.",
-          diagnostic: {
-            resultType: typeof result,
-            topLevelKeys: result && typeof result === "object" ? Object.keys(result) : [],
-            responseType: typeof result?.response,
-            responseKeys: result?.response && typeof result.response === "object" ? Object.keys(result.response) : [],
-            choicesCount: Array.isArray(result?.choices) ? result.choices.length : null,
-            nestedChoicesCount: Array.isArray(result?.response?.choices) ? result.response.choices.length : null
-          }
+          diagnostic: { resultReceived: result !== null && result !== undefined }
         }, 502);
       }
       const choice = result?.choices?.[0] || result?.response?.choices?.[0] || result?.result?.choices?.[0] || null;
@@ -170,7 +171,8 @@ export default {
         }
       });
     } catch (error) {
-      return json({ error: "Falha ao consultar o modelo de IA.", detail: String(error?.message || error).slice(0, 300) }, 502);
+      console.error("JARVIS Workers AI request failed:", String(error?.message || error).slice(0, 300));
+      return json({ error: "Falha ao consultar o modelo de IA. Tente novamente em instantes." }, 502);
     }
   }
 };

@@ -1,5 +1,5 @@
-const CACHE='jarvis-mobile-v19';
-const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg'];
+const CACHE='jarvis-mobile-v20';
+const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./avatar3d.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

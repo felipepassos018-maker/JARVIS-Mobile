@@ -1,0 +1,178 @@
+const APP_ORIGIN = "https://felipepassos018-maker.github.io";
+const MODEL = "@cf/zai-org/glm-4.7-flash";
+
+function json(data, status = 200, origin = APP_ORIGIN) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Vary": "Origin",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    if (origin && origin !== APP_ORIGIN) {
+      return new Response("Origin not allowed", { status: 403 });
+    }
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "Access-Control-Allow-Origin": APP_ORIGIN,
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          "Access-Control-Max-Age": "86400",
+          "Vary": "Origin"
+        }
+      });
+    }
+
+    const url = new URL(request.url);
+
+    if (url.pathname === "/health" && request.method === "GET") {
+      return json({
+        service: "J.A.R.V.I.S. Core",
+        status: "online",
+        aiConfigured: Boolean(env.AI),
+        model: MODEL
+      });
+    }
+
+    if (url.pathname !== "/chat" || request.method !== "POST") {
+      return json({ error: "Endpoint not found" }, 404);
+    }
+
+    if (!env.AI) {
+      return json({ error: "Workers AI ainda não está conectado ao Worker." }, 503);
+    }
+
+    if (!env.JARVIS_ACCESS_KEY) {
+      return json({ error: "Chave de acesso ainda não configurada no servidor." }, 503);
+    }
+
+    const authorization = request.headers.get("Authorization") || "";
+    if (authorization !== `Bearer ${env.JARVIS_ACCESS_KEY}`) {
+      return json({ error: "Acesso não autorizado." }, 401);
+    }
+
+    const contentType = request.headers.get("Content-Type") || "";
+    if (!contentType.toLowerCase().includes("application/json")) return json({ error: "Content-Type deve ser application/json." }, 415);
+    const declaredLength = Number(request.headers.get("Content-Length") || 0);
+    if (declaredLength > 65536) return json({ error: "A requisição excede o limite de 64 KB." }, 413);
+    let body;
+    try {
+      const rawBody = await request.text();
+      if (rawBody.length > 65536) return json({ error: "A requisição excede o limite de 64 KB." }, 413);
+      body = JSON.parse(rawBody);
+    } catch {
+      return json({ error: "Envie um JSON válido." }, 400);
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "O corpo da requisição deve ser um objeto JSON." }, 400);
+
+    if (!Array.isArray(body.messages) || body.messages.length === 0) {
+      return json({ error: "A conversa está vazia." }, 400);
+    }
+
+    const messages = body.messages
+      .filter(m => m && ["user", "assistant"].includes(m.role) && typeof m.content === "string")
+      .slice(-40)
+      .map(m => ({ role: m.role, content: m.content.slice(0, 3000) }));
+
+    if (!messages.length || messages[messages.length - 1].role !== "user") {
+      return json({ error: "A última mensagem precisa ser do usuário." }, 400);
+    }
+
+    // Recover explicit personal facts from the user's messages, preferring the most recent statement.
+    const userMessages = messages.filter(m => m.role === "user").map(m => m.content);
+    const userHistory = userMessages.join("\n");
+    const rememberedFacts = [];
+    const nameMatches = [...userHistory.matchAll(/\b[Mm]eu nome [ée]\s+([A-ZÀ-ÖØ-Þ][\p{L}'-]*(?:\s+(?:(?:da|de|do|das|dos|e)\s+)?[A-ZÀ-ÖØ-Þ][\p{L}'-]*){0,3})/gu)];
+    const projectMatches = [...userHistory.matchAll(/\b([Pp]rojeto\s+[A-ZÀ-ÖØ-Þ][\p{L}\d-]*(?:\s+(?:(?:da|de|do|das|dos|e)\s+)?[A-ZÀ-ÖØ-Þ][\p{L}\d-]*){0,3})/gu)];
+    const savedMemory = body.memory && typeof body.memory === "object" ? body.memory : {};
+    const historyName = nameMatches.length ? nameMatches[nameMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
+    const historyProject = projectMatches.length ? projectMatches[projectMatches.length - 1][1].trim().replace(/[.,;!?]+$/, "") : "";
+    // New explicit statements in the current history override older local facts.
+    const userName = historyName || ((typeof savedMemory.name === "string" && savedMemory.name.trim()) ? savedMemory.name.trim().slice(0, 100) : "");
+    const projectName = historyProject || ((typeof savedMemory.project === "string" && savedMemory.project.trim()) ? savedMemory.project.trim().slice(0, 120) : "");
+    if (userName) rememberedFacts.push("Nome informado pelo usuário: " + userName);
+    if (projectName) rememberedFacts.push("Projeto mencionado pelo usuário: " + projectName);
+
+    // Answer simple recall questions deterministically instead of relying on the model to retrieve facts.
+    const latestUserMessage = userMessages[userMessages.length - 1] || "";
+    const asksName = /\b(qual é meu nome|qual meu nome|como eu me chamo|como é meu nome)\b/i.test(latestUserMessage);
+    const asksProject = /\b(qual (é )?o projeto|qual projeto|que projeto|projeto estou investigando)\b/i.test(latestUserMessage);
+    if (asksName || asksProject) {
+      const parts = [];
+      if (asksName) parts.push(userName ? "Seu nome é " + userName + "." : "Você ainda não informou seu nome nesta conversa.");
+      if (asksProject) parts.push(projectName ? "Você está investigando o " + projectName + "." : "Você ainda não informou o nome do projeto nesta conversa.");
+      return json({ reply: parts.join(" "), model: MODEL, generation: { source: "conversation-recall", outputCharacters: parts.join(" ").length } });
+    }
+
+    const system = {
+      role: "system",
+      content: "Você é J.A.R.V.I.S., um assistente pessoal original, sofisticado, calmo, perspicaz e leal. Fale sempre em português brasileiro, com naturalidade, clareza e precisão. Seja amigável no cotidiano e estratégico em assuntos importantes. Chame o usuário de senhor apenas ocasionalmente, sem exagero. RESPONDA SOMENTE AO USUÁRIO COM A RESPOSTA FINAL. Nunca mostre análise interna, raciocínio passo a passo, cadeia de pensamento, monólogo interno, rascunhos, alternativas descartadas, planejamento ou instruções sobre como você formulou a resposta. Não descreva etapas como “analisar a solicitação”, “deconstruir”, “formular” ou “refinar”. Faça essa avaliação internamente e entregue diretamente o resultado solicitado. Se faltar informação essencial, faça apenas uma pergunta curta e direta. Em pedidos criativos, produza o conteúdo completo em vez de explicar como pretende produzi-lo. Mantenha continuidade lógica e narrativa. CONTEXTO E MEMÓRIA DA CONVERSA: Antes de responder a qualquer pergunta sobre o que foi dito anteriormente, consulte atentamente todas as mensagens anteriores incluídas no histórico desta requisição. Trate as mensagens com role user como informações fornecidas pelo usuário e as mensagens com role assistant como suas respostas anteriores. Não confunda sua própria identidade (J.A.R.V.I.S.) com o nome ou as informações pessoais do usuário. Se o usuário informar um nome, projeto, objetivo, preferência ou fato em uma mensagem anterior, use essa informação corretamente quando perguntado. Responda perguntas de memória com base no histórico disponível, de forma direta e específica; não diga que não há contexto ou dados quando eles aparecem nas mensagens anteriores. Não invente detalhes que não estejam no histórico. Se uma informação realmente não estiver presente no histórico recebido, diga isso claramente. Nunca repita parágrafos, frases ou blocos já escritos; não entre em ciclos de repetição. Se não puder concluir por limite técnico, encerre com uma frase clara informando que a resposta foi interrompida, sem reiniciar o texto. Nunca afirme ter executado ações, acessado dispositivos, contas ou informações que não tenha realmente acessado. Antes de qualquer ação externa importante, peça autorização. Explique limites com honestidade e ofereça o próximo passo prático. Sua identidade é própria; não alegue ser o personagem ou a voz de uma obra existente."
+    };
+
+    try {
+      const result = await env.AI.run(MODEL, {
+        messages: [system, ...(rememberedFacts.length ? [{ role: "system", content: "FATOS RECUPERADOS DAS MENSAGENS DO USUÁRIO. Use estes dados diretamente ao responder perguntas de memória; não substitua por marcadores genéricos:\n- " + rememberedFacts.join("\n- ") }] : []), ...messages],
+        max_completion_tokens: 4096,
+        temperature: 0.45,
+        frequency_penalty: 1.0,
+        presence_penalty: 0.0,
+        // Disable GLM-4.7-Flash's reasoning/thinking output so only the final answer is returned.
+        reasoning_effort: null,
+        chat_template_kwargs: {
+          enable_thinking: false,
+          clear_thinking: true
+        }
+      });
+      // Accept both Workers AI native and OpenAI-compatible response shapes.
+      const candidates = [
+        result?.response,
+        result?.result?.response,
+        result?.choices?.[0]?.message?.content,
+        result?.response?.choices?.[0]?.message?.content,
+        result?.result?.choices?.[0]?.message?.content,
+        result?.result?.response?.choices?.[0]?.message?.content,
+        result?.choices?.[0]?.message?.reasoning,
+        result?.response?.choices?.[0]?.message?.reasoning
+      ];
+      const rawAnswer = candidates.find(value =>
+        typeof value === "string" || Array.isArray(value)
+      ) ?? "";
+      const answer = typeof rawAnswer === "string"
+        ? rawAnswer.trim()
+        : Array.isArray(rawAnswer)
+          ? rawAnswer.map(part => typeof part === "string" ? part : part?.text || "").join("").trim()
+          : "";
+      if (!answer) {
+        return json({
+          error: "O modelo respondeu, mas o formato recebido não contém texto reconhecido.",
+          diagnostic: { resultReceived: result !== null && result !== undefined }
+        }, 502);
+      }
+      const choice = result?.choices?.[0] || result?.response?.choices?.[0] || result?.result?.choices?.[0] || null;
+      return json({
+        reply: answer,
+        model: MODEL,
+        generation: {
+          finishReason: choice?.finish_reason || choice?.finishReason || null,
+          usage: result?.usage || result?.response?.usage || result?.result?.usage || null,
+          outputCharacters: answer.length
+        }
+      });
+    } catch (error) {
+      console.error("JARVIS Workers AI request failed:", String(error?.message || error).slice(0, 300));
+      return json({ error: "Falha ao consultar o modelo de IA. Tente novamente em instantes." }, 502);
+    }
+  }
+};

@@ -384,12 +384,15 @@ test("health explicitly reports persistent memory as unavailable without a D1 bi
   assert.equal(d.persistentMemoryConfigured, false);
   assert.equal(d.memoryProvider, "local-browser-only");
 });
-test("health reports D1 binding presence without exposing database details", async () => {
+test("health distinguishes a configured D1 binding from implemented persistent memory", async () => {
   const e = { ...env, DB: { prepare() {} } };
   const r = await worker.fetch(req("/health"), e);
   const d = await r.json();
-  assert.equal(d.persistentMemoryConfigured, true);
-  assert.equal(d.memoryProvider, "cloudflare-d1");
+  assert.equal(d.d1BindingConfigured, true);
+  assert.equal(d.persistentMemoryConfigured, false);
+  assert.equal(d.memoryPersistenceAvailable, false);
+  assert.equal(d.memoryProvider, "local-browser-only");
+  assert.equal(d.memoryPersistenceStatus, "d1-bound-api-pending");
   assert.doesNotMatch(JSON.stringify(d), /prepare|database_id|secret/i);
 });
 test("specialist tasks execute core, reviewer, and chief synthesis in order", async () => {

@@ -34,7 +34,7 @@ Benchmark obrigatório: qualidade factual em PT-BR, código/testes, instruções
 ### Deploy do Worker
 - O deploy depende dos secrets `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`.
 - A execução #12 terminou como `success`, mas Checkout e Deploy foram `skipped`; portanto, não comprovou publicação.
-- O workflow foi corrigido para falhar explicitamente se os secrets estiverem ausentes, em vez de reportar sucesso com deploy ignorado. A próxima execução ainda precisa ser verificada.
+- O workflow foi corrigido para falhar explicitamente se os secrets estiverem ausentes. Execução #13 confirmou que ambos estão ausentes no ambiente Actions: `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID`; a etapa de validação falhou e o deploy foi corretamente bloqueado.
 - O conector não permite ler secrets. Nunca enviar tokens em chat, issue, commit ou HTML.
 - Configuração pelo CEO: https://github.com/felipepassos018-maker/JARVIS-Mobile/settings/secrets/actions
 

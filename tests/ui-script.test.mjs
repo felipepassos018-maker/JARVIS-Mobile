@@ -4,9 +4,18 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
-  .map(match => match[1])
-  .filter(source => source.trim());
+const inlineScripts = [];
+let cursor = 0;
+while (true) {
+  const open = html.indexOf("<script", cursor);
+  if (open < 0) break;
+  const start = html.indexOf(">", open) + 1;
+  const end = html.indexOf("</script>", start);
+  if (start <= 0 || end < 0) break;
+  const source = html.slice(start, end);
+  if (source.trim()) inlineScripts.push(source);
+  cursor = end + 9;
+}
 
 test("JARVIS inline browser script parses without syntax errors", () => {
   assert.ok(inlineScripts.length > 0, "expected at least one inline script");

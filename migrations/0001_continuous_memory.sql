@@ -1,5 +1,3 @@
-PRAGMA foreign_keys = ON;
-
 -- Durable J.A.R.V.I.S. memory foundation.
 -- Apply only after creating a Cloudflare D1 database and binding it to the Worker.
 -- No appointment is active by default; CEO approval is mandatory.

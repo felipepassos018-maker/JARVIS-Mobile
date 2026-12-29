@@ -121,10 +121,10 @@ test("new user input cancels ongoing speech before processing", async () => {
 
 
 
-test("frontend never persists the private access key", async () => {
+test("frontend stores the private access key only in tab-scoped session storage", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /keyInput\.value=""/);
-  assert.match(html, /localStorage\.removeItem\("jarvis_access_key"\)/);
+  assert.match(html, /sessionStorage\.getItem\("jarvis_access_key_session"\)/);
+  assert.match(html, /sessionStorage\.setItem\("jarvis_access_key_session",key\)/);
   assert.doesNotMatch(html, /localStorage\.setItem\("jarvis_access_key"/);
 });
 

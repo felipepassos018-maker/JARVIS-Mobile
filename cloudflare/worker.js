@@ -95,7 +95,7 @@ export default {
           ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory").all();
           const tables = new Set((schema.results || []).map(row => row.name));
           memoryReady = tables.has("jarvis_conversations") && tables.has("jarvis_messages");
-          var profileMemoryReady = tables.has("jarvis_profile_memory");
+          profileMemoryReady = tables.has("jarvis_profile_memory");
         } catch (error) {
           console.error("JARVIS D1 readiness probe failed:", String(error?.message || error).slice(0, 180));
         }

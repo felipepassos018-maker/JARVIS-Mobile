@@ -298,6 +298,24 @@ test("reviewer receives no obvious API key values from engineering prompts", asy
   assert.doesNotMatch(reviewerPrompt, /very-secret-value/);
 });
 
+test("writing tasks receive an editorial specialist while JARVIS keeps final authority", async () => {
+  const calls = [];
+  const e = { ...env, AI: { run: async (model, input) => {
+    calls.push({ model, input });
+    if (model.includes("gemma")) return { response: "Ajustar clareza e evitar promessa sem evidência." };
+    return { response: calls.length === 1 ? "Rascunho de legenda." : "Legenda final revisada pelo JARVIS." };
+  } } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "Escreva uma legenda para divulgar meu serviço." }] } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(calls.length, 3);
+  assert.match(calls[1].input.messages[0].content, /editorial-auditor/);
+  assert.deepEqual(d.generation.agentPlan, ["jarvis-core", "editorial-auditor", "jarvis-synthesis"]);
+  assert.equal(d.generation.taskClass, "writing");
+  assert.equal(d.generation.userFacingAuthority, "jarvis-core");
+  assert.equal(d.reply, "Legenda final revisada pelo JARVIS.");
+});
+
 test("task-aware routing keeps general conversation on the chief core only", async () => {
   const calls = [];
   const e = { ...env, AI: { run: async (model, input) => {

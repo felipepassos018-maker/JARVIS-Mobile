@@ -882,15 +882,20 @@ test("agent task API rejects oversized or empty task descriptions", async () => 
   assert.equal(huge.status, 400);
 });
 
-test("five-minute scheduler records idle heartbeats without spending model calls", async () => {
+test("five-minute scheduler records idle heartbeats without spending model calls or changing completion time", async () => {
   const calls = [];
-  const DB = { prepare(sql) { return { bind() { return { run: async () => ({ success: true }), first: async () => null }; } }; } };
+  const queries = [];
+  const DB = { prepare(sql) { queries.push(sql); return { bind() { return { run: async () => ({ success: true }), first: async () => null }; } }; } };
   const e = { ...env, DB, AI: { run: async (...args) => { calls.push(args); return { response: "unexpected" }; } } };
   let pending;
   await worker.scheduled({}, e, { waitUntil(promise) { pending = promise; } });
   assert.ok(pending);
   await pending;
   assert.equal(calls.length, 0);
+  const heartbeat = queries.find(sql => sql.includes("INSERT INTO jarvis_agent_runtime"));
+  assert.ok(heartbeat);
+  assert.match(heartbeat, /last_completed_at, last_status/);
+  assert.doesNotMatch(heartbeat, /last_completed_at = excluded\.last_completed_at/);
 });
 
 test("agent runtime migration and five-minute Cron Trigger are present", async () => {

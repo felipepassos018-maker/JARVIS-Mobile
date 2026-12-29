@@ -204,7 +204,7 @@ export default {
         status: "online",
         aiConfigured: Boolean(env.AI),
         sameOriginAppConfigured: Boolean(env.ASSETS),
-        accessAuthConfigured: Boolean(env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD),
+        accessAuthConfigured: Boolean(env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD && env.CF_ACCESS_OWNER_EMAIL),
         accessOwnerBindingConfigured: Boolean(env.CF_ACCESS_OWNER_EMAIL),
         deepgramZeroRetentionEnabled: String(env.DEEPGRAM_ZERO_RETENTION || "").toLowerCase() === "true",
         archiveEncryptionConfigured: Boolean(env.JARVIS_ACCESS_KEY),

@@ -59,3 +59,17 @@ Começar com um serviço enxuto de conteúdo para pequenos negócios locais. Exe
 3. Os dados locais são identificados como locais e não sincronizados.
 4. Testes automatizados verificam estrutura e lógica básica sem depender de rede.
 5. A publicação Pages e Worker são verificadas separadamente.
+
+
+## Diretriz de confiabilidade e independência
+A implementação deve obedecer à [Constituição técnica do J.A.R.V.I.S.](CONSTITUTION-JARVIS.md). O roadmap abaixo foi ampliado para priorizar execução confiável e independência progressiva, sem habilitar serviços pagos por padrão.
+
+### Próximas fases técnicas
+- **Fase 5 — Contrato de tarefas:** definir estados explícitos (queued, running, needs_approval, succeeded, failed, verified), rastreio de cada etapa e confirmação por evidência.
+- **Fase 6 — Camada de confiabilidade:** timeout, retry limitado, circuit breaker, idempotência, fallback e testes de falhas.
+- **Fase 7 — Roteador multiagente:** agentes especialistas com seleção por tarefa; limite de chamadas e orçamento gratuito; saída consolidada com verificação.
+- **Fase 8 — Ferramentas e execução:** catálogo de ferramentas com permissões, escopos, logs redigidos e aprovação humana para ações sensíveis.
+- **Fase 9 — Memória confiável:** proveniência, data de atualização, distinção entre fato confirmado e inferência, exportação e restauração.
+- **Fase 10 — Independência progressiva:** priorizar execução local e componentes próprios quando forem viáveis no iPhone e na infraestrutura gratuita disponível.
+
+Nenhuma fase deve ativar cobrança, plano pago, cartão ou recarga automática. Quando uma capacidade não puder ser oferecida gratuitamente no ambiente atual, o sistema deve apresentar alternativas legítimas, avaliar implementação própria e informar limitações reais.

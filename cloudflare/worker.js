@@ -120,6 +120,7 @@ export default {
     }
 
     const isVoiceRequest = url.pathname === "/speak";
+    const isListenRequest = url.pathname === "/listen";
     const isMemoryRequest = url.pathname === "/memory";
     const isConversationListRequest = url.pathname === "/memory/conversations";
     const isProfileMemoryRequest = url.pathname === "/memory/profile";
@@ -128,7 +129,7 @@ export default {
       : isMemoryRequest || isProfileMemoryRequest
         ? ["GET", "POST"].includes(request.method)
         : request.method === "POST";
-    if ((!isVoiceRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest) || !validMethod) {
+    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 
@@ -206,6 +207,41 @@ export default {
       } catch (error) {
         console.error("JARVIS D1 memory read failed:", String(error?.message || error).slice(0, 200));
         return json({ error: "Não foi possível recuperar a conversa salva." }, 503);
+      }
+    }
+
+    if (isListenRequest) {
+      if (!env.DEEPGRAM_API_KEY) {
+        return json({ error: "Transcrição de voz não configurada. O microfone pode ser autorizado, mas o reconhecimento no iPhone precisa do serviço de transcrição." }, 503);
+      }
+      const audioType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+      if (!/^(audio\/(webm|mp4|mpeg|wav|ogg|flac|x-wav)|video\/mp4|application\/octet-stream)$/.test(audioType)) {
+        return json({ error: "Formato de áudio não suportado para transcrição." }, 415);
+      }
+      const declaredLength = Number(request.headers.get("Content-Length") || 0);
+      if (declaredLength > 8 * 1024 * 1024) return json({ error: "Áudio excede o limite de 8 MB." }, 413);
+      try {
+        const audio = await request.arrayBuffer();
+        if (!audio.byteLength) return json({ error: "Gravação vazia. Tente falar novamente." }, 400);
+        if (audio.byteLength > 8 * 1024 * 1024) return json({ error: "Áudio excede o limite de 8 MB." }, 413);
+        const response = await fetch("https://api.deepgram.com/v1/listen?model=nova-3&language=pt-BR&smart_format=true&punctuate=true", {
+          method: "POST",
+          headers: { "Authorization": "Token " + env.DEEPGRAM_API_KEY, "Content-Type": audioType },
+          body: audio
+        });
+        if (!response.ok) {
+          console.error("JARVIS Deepgram transcription failed:", response.status);
+          return json({ error: "O serviço de transcrição não conseguiu processar o áudio." }, 502);
+        }
+        const result = await response.json();
+        const transcript = result?.results?.channels?.[0]?.alternatives?.[0]?.transcript;
+        if (typeof transcript !== "string" || !transcript.trim()) {
+          return json({ error: "Não consegui identificar fala nessa gravação. Tente novamente." }, 422);
+        }
+        return json({ transcript: transcript.trim(), provider: "deepgram-nova-3", language: "pt-BR" });
+      } catch (error) {
+        console.error("JARVIS transcription request failed:", String(error?.message || error).slice(0, 250));
+        return json({ error: "Falha ao processar a gravação de voz." }, 502);
       }
     }
 

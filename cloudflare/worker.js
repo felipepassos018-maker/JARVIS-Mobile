@@ -95,7 +95,9 @@ export default {
         model: MODEL,
         fallbackModel: FALLBACK_MODEL,
         reviewerModel: REVIEW_MODEL,
-        multiModelReviewAvailable: Boolean(env.AI)
+        multiModelReviewAvailable: Boolean(env.AI),
+        persistentMemoryConfigured: Boolean(env.DB),
+        memoryProvider: env.DB ? "cloudflare-d1" : "local-browser-only"
       });
     }
 

@@ -810,3 +810,46 @@ test("Cloudflare Access rejects a valid JWT issued to a different email when own
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Deepgram Flux TTS sends Brazilian Renato voice through the US endpoint with calm delivery and optional zero retention", async () => {
+  const originalFetch = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url, init) => {
+    seen.push({ url: String(url), init });
+    return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": "audio/mpeg" } });
+  };
+  try {
+    const request = req("/speak", { method: "POST", body: { text: "Olá, Felipe.", language: "pt-BR" } });
+    const response = await worker.fetch(request, { ...env, DEEPGRAM_API_KEY: "deepgram-test" });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("X-JARVIS-Voice"), "flux-renato-pt");
+    assert.equal(seen[0].url, "https://api.us.deepgram.com/v2/speak?model=flux-renato-pt&encoding=mp3&speed=0.95&expressivity=-1");
+    const privateResponse = await worker.fetch(request.clone(), { ...env, DEEPGRAM_API_KEY: "deepgram-test", DEEPGRAM_ZERO_RETENTION: "true" });
+    assert.equal(privateResponse.status, 200);
+    assert.match(seen[1].url, /mip_opt_out=true/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Deepgram Nova-3 transcription uses US regional endpoint and zero-retention when enabled", async () => {
+  const originalFetch = globalThis.fetch;
+  let seenUrl = "";
+  globalThis.fetch = async (url) => {
+    seenUrl = String(url);
+    return new Response(JSON.stringify({ results: { channels: [{ alternatives: [{ transcript: "Teste de voz." }] }] } }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const request = new Request("https://jarvis.test/listen", { method: "POST", headers: { Authorization: "Bearer " + secret, "Content-Type": "audio/mp4" }, body: new Uint8Array([1, 2, 3]) });
+    const response = await worker.fetch(request, { ...env, DEEPGRAM_API_KEY: "deepgram-test", DEEPGRAM_ZERO_RETENTION: "true" });
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(data.transcript, "Teste de voz.");
+    assert.match(seenUrl, /^https:\/\/api\.us\.deepgram\.com\/v1\/listen\?/);
+    assert.match(seenUrl, /model=nova-3/);
+    assert.match(seenUrl, /language=pt-BR/);
+    assert.match(seenUrl, /mip_opt_out=true/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

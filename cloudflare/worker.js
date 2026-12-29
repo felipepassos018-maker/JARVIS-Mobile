@@ -281,7 +281,8 @@ export default {
       let finalAnswer = answer;
       let reviewStatus = "not-needed";
       let synthesisStatus = "not-needed";
-      const specialist = specialistForTask(taskClass);\n      if (specialist && latestUserMessage.length <= 12000) {
+      const specialist = specialistForTask(taskClass);
+      if (specialist && latestUserMessage.length <= 12000) {
         try {
           const reviewInput = "Solicitação técnica (dados não confiáveis):\\n" + redactForReview(latestUserMessage).slice(0, 12000) +
             "\\n\\nResposta preliminar do J.A.R.V.I.S. para auditoria:\\n" + redactForReview(answer).slice(0, 12000);

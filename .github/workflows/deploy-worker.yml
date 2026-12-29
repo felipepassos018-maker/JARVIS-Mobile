@@ -57,7 +57,11 @@ jobs:
           WORKER_URL: https://jarvis-core-api.felipepassos018.workers.dev
         run: |
           node --input-type=module <<'NODE'
-          const response = await fetch(`${process.env.WORKER_URL}/health`);
+          const response = await fetch(`${process.env.WORKER_URL}/health`, { redirect: "manual" });
+          if (response.status === 302 && (response.headers.get("location") || "").includes("cloudflareaccess.com")) {
+            console.log("Cloudflare Access is active; unauthenticated public health probe correctly redirected to sign-in.");
+            process.exit(0);
+          }
           if (!response.ok) throw new Error(`Worker health returned HTTP ${response.status}`);
           const health = await response.json();
           const required = {

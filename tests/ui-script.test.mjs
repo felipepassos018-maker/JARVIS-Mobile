@@ -78,5 +78,7 @@ test("Deepgram integration uses the Brazilian male Flux voice and offers explici
   assert.match(worker, /speed=0\.95&expressivity=-1/);
   assert.match(worker, /mip_opt_out=true/);
   assert.match(worker, /DEEPGRAM_ZERO_RETENTION/);
+  assert.match(worker, /api\.us\.deepgram\.com\/v1\/listen/);
+  assert.match(worker, /api\.us\.deepgram\.com\/v2\/speak/);
   assert.match(worker, /CF_ACCESS_OWNER_EMAIL/);
 });

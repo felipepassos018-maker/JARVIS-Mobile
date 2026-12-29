@@ -4,5 +4,13 @@
   "compatibility_date": "2026-12-28",
   "ai": {
     "binding": "AI"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jarvis-memory",
+      "database_id": "b7d68f9e-fcb4-4960-bcba-15e424c01d35",
+      "migrations_dir": "migrations"
+    }
+  ]
 }

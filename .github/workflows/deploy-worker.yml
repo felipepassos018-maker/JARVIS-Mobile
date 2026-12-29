@@ -64,11 +64,12 @@ jobs:
             aiConfigured: true,
             d1BindingConfigured: true,
             persistentMemoryConfigured: true,
+    profileMemoryConfigured: true,
             memoryPersistenceAvailable: true,
             memoryPersistenceStatus: "owner-conversation-api-ready"
           };
           for (const [key, value] of Object.entries(required)) {
             if (health[key] !== value) throw new Error(`Health check ${key}: expected ${value}, received ${health[key]}`);
           }
-          console.log("J.A.R.V.I.S. Worker and D1 conversation schema verified.");
+          console.log("J.A.R.V.I.S. Worker and D1 conversation/profile memory schemas verified.");
           NODE

@@ -1,54 +1,47 @@
-# J.A.R.V.I.S. D1 activation runbook
+# J.A.R.V.I.S. D1 activation and operations
 
-## Current verified state
+## Current implementation
 
-- The Worker currently has no `DB` binding.
-- `/health` therefore reports `persistentMemoryConfigured: false` and `memoryProvider: local-browser-only`.
-- The schema is prepared in `migrations/0001_continuous_memory.sql`, but it has **not** been applied to a remote database.
-- No user accounts, sessions, cloud conversations, or cloud memories are active yet.
+- Production Worker: `jarvis-core-api`.
+- D1 database: `jarvis-memory`, bound to the Worker as `env.DB`.
+- Migration `0001_continuous_memory.sql` created the broader application schema.
+- Migration `0002_owner_conversation_archive.sql` created the live conversation archive tables `jarvis_conversations` and `jarvis_messages`.
+- GitHub Actions applies pending D1 migrations before each Worker deployment.
+- `GET /health` reports the D1 binding and whether the conversation API is configured. It does not perform a database write/read probe.
 
-## Required Cloudflare resource
+## Conversation API
 
-Create one Cloudflare D1 database named `jarvis-memory` in the same Cloudflare account as the `jarvis-core-api` Worker. Keep it in the default production environment; do not create a paid service or enable a paid plan for this step.
+The current mobile app uses two endpoints, both protected by the existing server-side `JARVIS_ACCESS_KEY` bearer secret:
 
-The database creation returns a database UUID. That UUID is an identifier, not a password; it belongs in Wrangler configuration, not in chat.
+- `GET /memory`: returns the most recently updated conversation and its messages.
+- `GET /memory?conversationId=<uuid>`: returns one conversation and its messages.
+- `POST /memory`: synchronizes up to 40 user/assistant messages for a UUID conversation. The Worker derives the owner scope from the single-owner deployment; it does not accept a client-supplied user ID.
 
-## Required API token scope
+The app keeps the access key in the password input for the current page session, restores the latest remote conversation when the key is entered, and synchronizes the local conversation after assistant replies.
 
-The GitHub Actions secret `CLOUDFLARE_API_TOKEN` must be able to deploy Workers and manage/apply D1 migrations for this account. The existing token was originally created for Workers Scripts edit only, so it may not have the D1 permissions needed. If Cloudflare rejects D1 operations, edit or replace that token with the minimum D1 edit permission plus the existing Workers deploy permission. Keep the token in GitHub repository Actions secrets only. Never paste it into an issue, commit, source file, or chat.
+## Important scope and security limitations
 
-## Repository wiring after the database exists
+This is a **single-owner archive protected by a shared bearer secret**, not a multi-user identity system. It does not yet implement account registration, password login, per-user sessions, per-user isolation, token rotation/revocation, or rate limiting. Anyone who obtains the bearer secret can access the archive. Keep the secret only in the Cloudflare Worker secret configuration and the private user session; never commit or paste it into issues, logs, source code, or chat.
 
-Add this object to the top-level `d1_databases` array in `wrangler.jsonc`:
+Do not enable public sign-up or expose the archive to additional users until a reviewed owner-authentication/session design, rate limiting, revocation, and isolation tests are complete. Do not put secrets or credentials into conversation memory.
 
-```json
-{
-  "binding": "DB",
-  "database_name": "jarvis-memory",
-  "database_id": "REPLACE_WITH_THE_REAL_DATABASE_UUID",
-  "migrations_dir": "migrations"
-}
-```
+## What is and is not persisted
 
-Do not commit a placeholder UUID. The binding name must remain exactly `DB`, because the Worker checks `env.DB`.
+- Conversation messages (user and assistant roles) are synchronized to D1.
+- The browser still keeps a local copy for immediate rendering and offline continuity.
+- User facts, notes, and preferences stored by the current UI in `localStorage` are **not yet synchronized** to D1.
+- Existing browser history is uploaded when the user enters the access key and no remote archive exists, or after the next saved reply.
+- The archive currently restores the most recently updated conversation; a conversation list/search interface is not yet implemented.
 
-Then apply the migration remotely from the repository root:
+## Deployment and verification
+
+The repository workflow runs:
 
 ```bash
 npx wrangler d1 migrations apply jarvis-memory --remote --config wrangler.jsonc
+npx wrangler deploy --config wrangler.jsonc
 ```
 
-Deploy the Worker and verify `/health` reports `persistentMemoryConfigured: true` and `memoryProvider: "cloudflare-d1"`.
+Verify the GitHub Actions migration and deploy jobs succeed. Then verify `/health` reports `d1BindingConfigured: true`, `persistentMemoryConfigured: true`, and `memoryPersistenceStatus: "owner-conversation-api-ready"`.
 
-## Security gate before enabling account endpoints
-
-Do not expose registration, login, session, conversation, or memory endpoints until all of the following are implemented and tested:
-
-1. Password hashing with a reviewed, Web-Crypto-compatible KDF and per-user salt.
-2. High-entropy session tokens; store only token hashes in D1.
-3. Session expiry, revocation, rate limiting, and constant-time credential checks where applicable.
-4. Per-user authorization on every conversation and memory query (never trust a client-supplied user ID).
-5. Strict input limits, origin checks, audit-safe errors, and no secrets in model prompts or logs.
-6. Tests for cross-user isolation, expired/revoked sessions, SQL constraints, and data deletion.
-
-The schema alone does not implement any of these controls. Do not describe persistent memory as active until the database is bound, migration is applied, authenticated APIs are implemented, and an end-to-end cross-session test passes.
+Automated Worker tests cover authentication, UUID validation, input roles, batched D1 writes, and empty archive reads. A true production end-to-end persistence check still requires an authenticated browser session: send a message, close/reopen the app, enter the same access key, and confirm the conversation is restored from D1.

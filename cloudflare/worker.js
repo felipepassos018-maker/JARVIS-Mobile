@@ -206,7 +206,7 @@ export default {
         sameOriginAppConfigured: Boolean(env.ASSETS),
         accessAuthConfigured: Boolean(env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD && env.CF_ACCESS_OWNER_EMAIL),
         accessOwnerBindingConfigured: Boolean(env.CF_ACCESS_OWNER_EMAIL),
-        deepgramZeroRetentionEnabled: String(env.DEEPGRAM_ZERO_RETENTION || "").toLowerCase() === "true",
+        deepgramZeroRetentionEnabled: String(env.DEEPGRAM_ZERO_RETENTION ?? "true").toLowerCase() !== "false",
         archiveEncryptionConfigured: Boolean(env.JARVIS_ACCESS_KEY),
         archiveEncryption: env.JARVIS_ACCESS_KEY ? "AES-256-GCM" : "not-configured",
         ptBrVoiceConfigured: Boolean(env.DEEPGRAM_API_KEY),
@@ -406,7 +406,7 @@ export default {
         const audio = await request.arrayBuffer();
         if (!audio.byteLength) return json({ error: "Gravação vazia. Tente falar novamente." }, 400);
         if (audio.byteLength > 8 * 1024 * 1024) return json({ error: "Áudio excede o limite de 8 MB." }, 413);
-        const zeroRetention = String(env.DEEPGRAM_ZERO_RETENTION || "").toLowerCase() === "true";
+        const zeroRetention = String(env.DEEPGRAM_ZERO_RETENTION ?? "true").toLowerCase() !== "false";
         const response = await fetch("https://api.us.deepgram.com/v1/listen?model=nova-3&language=pt-BR&smart_format=true&punctuate=true" + (zeroRetention ? "&mip_opt_out=true" : ""), {
           method: "POST",
           headers: { "Authorization": "Token " + env.DEEPGRAM_API_KEY, "Content-Type": audioType },
@@ -528,7 +528,7 @@ export default {
       if (env.DEEPGRAM_API_KEY) {
         const model = language === "pt-BR" ? "flux-renato-pt" : "flux-jack-en";
         try {
-          const zeroRetention = String(env.DEEPGRAM_ZERO_RETENTION || "").toLowerCase() === "true";
+          const zeroRetention = String(env.DEEPGRAM_ZERO_RETENTION ?? "true").toLowerCase() !== "false";
           const response = await fetch("https://api.us.deepgram.com/v2/speak?model=" + model + "&encoding=mp3&speed=0.95&expressivity=-1" + (zeroRetention ? "&mip_opt_out=true" : ""), {
             method: "POST",
             headers: {

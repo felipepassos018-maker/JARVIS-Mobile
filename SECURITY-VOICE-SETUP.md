@@ -44,8 +44,9 @@ The Cloudflare sign-in happens before the app loads. The app no longer asks for 
 7. Optional privacy setting: add a plain-text variable `DEEPGRAM_ZERO_RETENTION=true` only after approving the pricing trade-off. This adds `mip_opt_out=true` to both transcription and synthesis requests. Deepgram says opted-out audio, transcripts, text, and generated audio are retained only as long as processing requires, but its pricing terms may remove the 50% MIP discount. The public `/health` endpoint should then report `ptBrVoiceConfigured: true` without revealing the key.
 
 The Worker uses:
-- STT: Deepgram Nova-3, Brazilian Portuguese.
-- TTS: Deepgram Flux `flux-renato-pt`, Brazilian male voice.
+- STT: Deepgram Nova-3, Brazilian Portuguese, through `api.us.deepgram.com`.
+- TTS: Deepgram Flux `flux-renato-pt`, Brazilian male voice, through `api.us.deepgram.com`.
+- The regional endpoint pins processing to the United States and has the same published pricing as the global endpoint. Full in-region retention guarantees require `DEEPGRAM_ZERO_RETENTION=true`; MIP opt-out may remove Deepgram's 50% discount.
 
 ## Verification checklist
 

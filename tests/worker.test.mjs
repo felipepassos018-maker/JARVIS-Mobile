@@ -936,3 +936,70 @@ test("agent runtime executes one encrypted task, stores encrypted output, and re
   assert.match(completion.args[0], /^jenc:v1:/, "result must be encrypted at rest");
   assert.ok(writes.some(entry => entry.sql.includes("last_status = 'succeeded'")), "runtime heartbeat must record success");
 });
+
+
+
+test("agent runtime falls back to GLM when the primary model fails", async () => {
+  const enc = async value => {
+    const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("JARVIS-D1-ARCHIVE-ENCRYPTION-V1:" + secret));
+    const key = await crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const bytes = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+    const b64 = bytes => Buffer.from(bytes).toString("base64");
+    return "jenc:v1:" + b64(iv) + ":" + b64(new Uint8Array(bytes));
+  };
+  const task = { id: "fallback-task", title: await enc("Revisão"), prompt: await enc("Verifique a lógica."), task_class: "engineering", attempts: 1 };
+  const writes = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { writes.push({ sql, args }); return { success: true }; },
+    first: async () => sql.includes("RETURNING id, title, prompt") ? task : null
+  }; } }; } };
+  const models = [];
+  const result = await runAgentCycle({ ...env, DB, AI: { run: async model => {
+    models.push(model);
+    if (models.length === 1) throw new Error("primary unavailable");
+    return { response: "Resposta pelo modelo alternativo." };
+  } } });
+  assert.equal(result.status, "succeeded");
+  assert.deepEqual(models, ["@cf/openai/gpt-oss-120b", "@cf/zai-org/glm-4.7-flash"]);
+  const completion = writes.find(entry => entry.sql.includes("SET status = 'succeeded'"));
+  assert.equal(completion.args[1], "@cf/zai-org/glm-4.7-flash");
+});
+
+test("agent runtime requeues a failed task below the attempt limit without exposing provider errors", async () => {
+  const enc = async value => {
+    const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("JARVIS-D1-ARCHIVE-ENCRYPTION-V1:" + secret));
+    const key = await crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const bytes = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+    const b64 = bytes => Buffer.from(bytes).toString("base64");
+    return "jenc:v1:" + b64(iv) + ":" + b64(new Uint8Array(bytes));
+  };
+  const task = { id: "retry-task", title: await enc("Revisão"), prompt: await enc("Verifique."), task_class: "engineering", attempts: 1 };
+  const writes = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { writes.push({ sql, args }); return { success: true }; },
+    first: async () => sql.includes("RETURNING id, title, prompt") ? task : null
+  }; } }; } };
+  const result = await runAgentCycle({ ...env, DB, AI: { run: async () => { throw new Error("private provider detail"); } } });
+  assert.equal(result.status, "error");
+  const retry = writes.find(entry => entry.sql.includes("SET status = CASE WHEN attempts >= ?"));
+  assert.ok(retry);
+  assert.equal(retry.args[0], 3);
+  assert.match(retry.args[3], /Falha ao executar tarefa/);
+  assert.doesNotMatch(retry.args[3], /private provider detail/);
+});
+
+test("agent runtime recovers expired leases and enforces the three-attempt ceiling", async () => {
+  const statements = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { statements.push({ sql, args }); return { success: true }; },
+    first: async () => null
+  }; } }; } };
+  const result = await runAgentCycle({ ...env, DB });
+  assert.equal(result.status, "idle");
+  const recovery = statements.find(entry => entry.sql.includes("lease_until < ?"));
+  assert.ok(recovery);
+  assert.match(recovery.sql, /attempts >= \?/);
+  assert.equal(recovery.args[0], 3);
+});

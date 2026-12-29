@@ -385,12 +385,13 @@ test("health explicitly reports persistent memory as unavailable without a D1 bi
   assert.equal(d.memoryProvider, "local-browser-only");
 });
 test("health reports D1-backed conversation persistence only when required tables exist", async () => {
-  const DB = { prepare() { return { bind() { return { all: async () => ({ results: [{ name: "jarvis_conversations" }, { name: "jarvis_messages" }] }) }; } }; } };
+  const DB = { prepare() { return { bind() { return { all: async () => ({ results: [{ name: "jarvis_conversations" }, { name: "jarvis_messages" }, { name: "jarvis_profile_memory" }] }) }; } }; } };
   const e = { ...env, DB };
   const r = await worker.fetch(req("/health"), e);
   const d = await r.json();
   assert.equal(d.d1BindingConfigured, true);
   assert.equal(d.persistentMemoryConfigured, true);
+  assert.equal(d.profileMemoryConfigured, true);
   assert.equal(d.memoryPersistenceAvailable, true);
   assert.equal(d.memoryProvider, "cloudflare-d1");
   assert.equal(d.memoryPersistenceStatus, "owner-conversation-api-ready");
@@ -403,6 +404,7 @@ test("health does not claim persistent memory when D1 tables are missing", async
   const d = await r.json();
   assert.equal(d.d1BindingConfigured, true);
   assert.equal(d.persistentMemoryConfigured, false);
+  assert.equal(d.profileMemoryConfigured, false);
   assert.equal(d.memoryPersistenceAvailable, false);
   assert.equal(d.memoryPersistenceStatus, "d1-schema-unavailable");
 });

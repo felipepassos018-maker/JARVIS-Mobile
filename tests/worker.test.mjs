@@ -694,7 +694,7 @@ test("Cloudflare Access accepts a correctly signed owner-session JWT for the con
   const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
   const head = encode({ alg: "RS256", typ: "JWT", kid: jwk.kid });
   const now = Math.floor(Date.now() / 1000);
-  const payload = encode({ iss: "https://jarvis.cloudflareaccess.com", aud: ["expected-app-audience"], sub: "owner-test", exp: now + 300, nbf: now - 5 });
+  const payload = encode({ iss: "https://jarvis.cloudflareaccess.com", aud: ["expected-app-audience"], sub: "owner-test", email: "owner@example.com", exp: now + 300, nbf: now - 5 });
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(head + "." + payload));
   const token = head + "." + payload + "." + Buffer.from(signature).toString("base64url");
   const originalFetch = globalThis.fetch;
@@ -708,7 +708,7 @@ test("Cloudflare Access accepts a correctly signed owner-session JWT for the con
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + secret, "Cf-Access-Jwt-Assertion": token },
       body: JSON.stringify({ messages: [{ role: "user", content: "Olá." }] })
     });
-    const response = await worker.fetch(request, { ...env, CF_ACCESS_TEAM_DOMAIN: "jarvis.cloudflareaccess.com", CF_ACCESS_AUD: "expected-app-audience" });
+    const response = await worker.fetch(request, { ...env, CF_ACCESS_TEAM_DOMAIN: "jarvis.cloudflareaccess.com", CF_ACCESS_AUD: "expected-app-audience", CF_ACCESS_OWNER_EMAIL: "owner@example.com" });
     assert.equal(response.status, 200);
   } finally {
     globalThis.fetch = originalFetch;
@@ -778,4 +778,35 @@ test("legacy archive migration requires owner authentication", async () => {
   const DB = { prepare() { throw new Error("unauthenticated migration must not query D1"); } };
   const response = await worker.fetch(new Request("https://jarvis.test/memory/encrypt-legacy", { method: "POST" }), { ...env, DB });
   assert.equal(response.status, 401);
+});
+
+test("Cloudflare Access rejects a valid JWT issued to a different email when owner binding is configured", async () => {
+  const pair = await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["sign", "verify"]
+  );
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  jwk.kid = "jarvis-test-kid-other";
+  const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const head = encode({ alg: "RS256", typ: "JWT", kid: jwk.kid });
+  const now = Math.floor(Date.now() / 1000);
+  const payload = encode({ iss: "https://jarvis.cloudflareaccess.com", aud: ["expected-app-audience"], sub: "other-user", email: "intruder@example.com", exp: now + 300, nbf: now - 5 });
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(head + "." + payload));
+  const token = head + "." + payload + "." + Buffer.from(signature).toString("base64url");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => String(url).endsWith("/cdn-cgi/access/certs")
+    ? new Response(JSON.stringify({ keys: [jwk] }), { headers: { "Content-Type": "application/json" } })
+    : originalFetch(url);
+  try {
+    const request = new Request("https://jarvis.test/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + secret, "Cf-Access-Jwt-Assertion": token },
+      body: JSON.stringify({ messages: [{ role: "user", content: "Olá." }] })
+    });
+    const response = await worker.fetch(request, { ...env, CF_ACCESS_TEAM_DOMAIN: "jarvis.cloudflareaccess.com", CF_ACCESS_AUD: "expected-app-audience", CF_ACCESS_OWNER_EMAIL: "owner@example.com" });
+    assert.equal(response.status, 401);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

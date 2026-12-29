@@ -407,7 +407,7 @@ export default {
         if (!audio.byteLength) return json({ error: "Gravação vazia. Tente falar novamente." }, 400);
         if (audio.byteLength > 8 * 1024 * 1024) return json({ error: "Áudio excede o limite de 8 MB." }, 413);
         const zeroRetention = String(env.DEEPGRAM_ZERO_RETENTION || "").toLowerCase() === "true";
-        const response = await fetch("https://api.deepgram.com/v1/listen?model=nova-3&language=pt-BR&smart_format=true&punctuate=true" + (zeroRetention ? "&mip_opt_out=true" : ""), {
+        const response = await fetch("https://api.us.deepgram.com/v1/listen?model=nova-3&language=pt-BR&smart_format=true&punctuate=true" + (zeroRetention ? "&mip_opt_out=true" : ""), {
           method: "POST",
           headers: { "Authorization": "Token " + env.DEEPGRAM_API_KEY, "Content-Type": audioType },
           body: audio
@@ -529,7 +529,7 @@ export default {
         const model = language === "pt-BR" ? "flux-renato-pt" : "flux-jack-en";
         try {
           const zeroRetention = String(env.DEEPGRAM_ZERO_RETENTION || "").toLowerCase() === "true";
-          const response = await fetch("https://api.deepgram.com/v2/speak?model=" + model + "&encoding=mp3&speed=0.95&expressivity=-1" + (zeroRetention ? "&mip_opt_out=true" : ""), {
+          const response = await fetch("https://api.us.deepgram.com/v2/speak?model=" + model + "&encoding=mp3&speed=0.95&expressivity=-1" + (zeroRetention ? "&mip_opt_out=true" : ""), {
             method: "POST",
             headers: {
               "Authorization": "Token " + env.DEEPGRAM_API_KEY,

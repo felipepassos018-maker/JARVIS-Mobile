@@ -57,3 +57,10 @@ Com Node.js 22: `node --test tests/*.test.mjs`. O GitHub Actions executa a suít
 6. Confira o diagnóstico exibido no app: IA ativa e Voz neural PT-BR configurada. Teste primeiro uma frase curta; depois teste uma resposta da conversa.
 
 A rota `/health` informa apenas booleanos de configuração (`aiConfigured` e `ptBrVoiceConfigured`) e nunca retorna os valores dos Secrets. A memória continua local ao navegador; não existe sincronização em nuvem nesta versão.
+
+
+## Income Studio (MVP local)
+- Abra `income-studio.html` pelo link INCOME STUDIO na tela principal.
+- Cria uma apresentação comercial de serviço de conteúdo, registra oportunidades por etapa, soma valores marcados como venda concluída e exporta backup JSON.
+- Os dados ficam apenas no armazenamento local do navegador; não há sincronização, envio automático de mensagens, checkout ou garantia de renda.
+- Documentação da arquitetura e fases: `docs/ARCHITECTURE-INCOME-FIRST.md`.

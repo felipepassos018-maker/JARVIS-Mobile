@@ -265,6 +265,8 @@ test("JARVIS remains the sole user-facing authority and synthesizes specialist r
   assert.equal(d.generation.reviewStatus, "completed");
   assert.equal(d.generation.synthesisStatus, "completed");
   assert.equal(d.generation.userFacingAuthority, "jarvis-core");
+  assert.equal(d.generation.taskClass, "engineering");
+  assert.deepEqual(d.generation.agentPlan, ["jarvis-core", "technical-auditor", "jarvis-synthesis"]);
 });
 
 test("reviewer receives no obvious API key values from engineering prompts", async () => {
@@ -277,6 +279,21 @@ test("reviewer receives no obvious API key values from engineering prompts", asy
   assert.equal(r.status, 200);
   assert.match(reviewerPrompt, /\[REDACTED\]/);
   assert.doesNotMatch(reviewerPrompt, /very-secret-value/);
+});
+
+test("task-aware routing keeps general conversation on the chief core only", async () => {
+  const calls = [];
+  const e = { ...env, AI: { run: async (model, input) => {
+    calls.push({ model, input });
+    return { response: "Resposta principal." };
+  } } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "Oi, como você está?" }] } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(d.generation.taskClass, "general");
+  assert.deepEqual(d.generation.agentPlan, ["jarvis-core"]);
+  assert.equal(d.generation.userFacingAuthority, "jarvis-core");
 });
 
 test("ordinary conversation does not spend a second model inference", async () => {

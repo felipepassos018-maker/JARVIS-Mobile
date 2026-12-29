@@ -201,8 +201,15 @@ export default {
 
     if (isProfileMemoryRequest) {
       if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);
-      const facts = body.facts && typeof body.facts === "object" && !Array.isArray(body.facts) ? body.facts : {};
-      const notes = Array.isArray(body.notes) ? body.notes : [];
+      if (!Object.hasOwn(body, "facts") || !body.facts || typeof body.facts !== "object" || Array.isArray(body.facts)) {
+        return json({ error: "O campo facts deve ser um objeto. Nenhuma memória foi alterada." }, 400);
+      }
+      if (!Object.hasOwn(body, "notes") || !Array.isArray(body.notes)) {
+        return json({ error: "O campo notes deve ser uma lista. Nenhuma memória foi alterada." }, 400);
+      }
+      const facts = body.facts;
+      const notes = body.notes;
+      if (Object.keys(facts).length > 20) return json({ error: "Envie no máximo 20 fatos por sincronização." }, 400);
       const safeFacts = {};
       for (const [key, value] of Object.entries(facts).slice(0, 20)) {
         if (!/^[a-zA-Z0-9_-]{1,40}$/.test(key)) return json({ error: "Fatos de memória inválidos." }, 400);

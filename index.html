@@ -55,6 +55,69 @@ button,input,select{font:inherit}button{cursor:pointer;-webkit-tap-highlight-col
 @media(max-width:700px){body{padding-left:max(15px,env(safe-area-inset-left));padding-right:max(15px,env(safe-area-inset-right))}.shell{display:flex;flex-direction:column;gap:13px;padding:10px 0 25px}.top{width:100%;padding:8px 1px 13px}.mark{width:39px;height:39px}.brand h1{font-size:12px;letter-spacing:3px}.brand small{font-size:7px;letter-spacing:1.4px}.status{font-size:7px;padding:8px 10px}.hero{width:100%;min-height:0;padding:15px 4px 7px}.holo-stage{width:min(100%,390px);height:min(92vw,370px);margin:8px auto 2px}.holo-face{width:80%;height:100%}.holo-readout{font-size:7px;top:17%;left:0}.holo-readout.right{right:0}.hero h2{font-size:22px}.hero p{font-size:10px}.telemetry{width:100%;grid-template-columns:repeat(3,1fr)}.telemetry div{padding:10px 4px}.telemetry b{font-size:7px}.telemetry span{font-size:8px}.stats{width:100%;gap:6px}.stat{padding:10px 8px}.stat b,.stat span{font-size:8px}.panel{width:100%;padding:14px 13px}.chat{height:270px}.memory{width:100%;padding:13px}.footer{padding-bottom:8px}.voice-session .holo-stage{height:54vh;width:100%;max-width:430px}.voice-session .hero h2{font-size:26px}}
 @media(max-width:370px){.status{font-size:6px;letter-spacing:.8px}.brand{gap:9px}.telemetry b{font-size:6px}.telemetry span{font-size:7px}.actions button{font-size:8px;padding:0 7px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
+
+/* JARVIS interface refresh — compact command deck */
+:root{--bg:#050a12;--panel:#0b1422;--line:#8bdcff24;--cyan:#a6efff;--ice:#f1f8ff;--muted:#91a6ba;--mint:#7df5ce;--blue:#5aa9ff}
+body{background:radial-gradient(ellipse at 50% -12%,#164568 0,#09182a 37%,#040811 78%);font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif}
+body:before{opacity:.48;background:linear-gradient(90deg,transparent 49.95%,#83dfff0a 50%,transparent 50.05%),repeating-linear-gradient(0deg,transparent 0 63px,#83dfff05 64px),repeating-linear-gradient(90deg,transparent 0 63px,#83dfff05 64px)}
+.shell{width:min(100%,920px);display:flex;flex-direction:column;gap:14px;padding:20px 0 34px}
+.top{width:100%;padding:7px 3px 15px;border-bottom-color:#9beaff22}
+.mark{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,#123c56,#071421);box-shadow:0 0 35px #43cfff20}
+.brand h1{font-size:14px;letter-spacing:4.5px}.brand small{font-size:8px;letter-spacing:2.6px}
+.status{border-radius:10px;padding:9px 12px;background:#75f0c408;font-size:8px}
+.hero{width:100%;min-height:0;padding:5px 8px 0;display:grid;grid-template-columns: minmax(170px,250px) 1fr;grid-template-rows:auto auto auto;column-gap:24px;align-items:center;text-align:left}
+.hero .eyebrow{grid-column:1/-1;text-align:center;margin-bottom:2px}
+.holo-stage{grid-column:1;grid-row:2/4;width:100%;height:225px;margin:0;max-width:250px}
+.holo-face{width:74%;height:100%;max-width:190px}
+.holo-readout{font-size:6px;top:23%;left:-1%}.holo-readout.right{right:-1%}
+.hero h2{grid-column:2;grid-row:2;align-self:end;margin:0 0 8px;font-size:clamp(24px,4vw,34px);font-weight:520;letter-spacing:-.7px}
+.hero>p{grid-column:2;grid-row:3;align-self:start;font-size:12px;line-height:1.6;max-width:360px}
+.hero .voice-orb{grid-column:2;grid-row:4;justify-content:flex-start;margin-top:2px}
+#voiceImmersive,#voiceTalk{grid-column:2;grid-row:5;justify-self:start;margin-top:4px!important}
+.holo-grid{opacity:.45}.holo-ring{bottom:0}
+.telemetry{display:none}
+.stats{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.stat{padding:12px 14px;border-radius:14px;background:linear-gradient(145deg,#101f31e8,#08111ee8);border-color:#8bdcff20}
+.stat b{font-size:8px;letter-spacing:1.3px}.stat span{font-size:10px}
+.panel{width:100%;padding:18px;border-radius:20px;border-color:#8bdcff2c;background:linear-gradient(145deg,#0d1b2beF,#07111df5);box-shadow:0 25px 70px #0005,inset 0 1px #ffffff0b}
+.panel .head{margin-bottom:14px}.panel .head b{font-size:10px;letter-spacing:1.6px}
+.chat{height:min(48vh,520px);min-height:300px;padding:16px 8px;gap:14px;border-radius:13px;background:#050d18a8}
+.bubble{max-width:min(88%,680px);padding:13px 16px;border-radius:16px;font-size:13px;line-height:1.7}
+.jarvis{background:linear-gradient(125deg,#112a3c,#0b1a29);border:1px solid #5ddfff24;border-left:2px solid #64dfff}
+.user{background:linear-gradient(125deg,#173e61,#142b49);border:1px solid #83b9ff25;border-right:2px solid #83b9ff}
+#accessKey{margin-top:12px!important;background:#050d18;border-color:#8bdcff30;padding:12px 14px}
+.composer{gap:10px;margin-top:8px}.composer input{padding:15px 16px;border-radius:13px;background:#050d18;border-color:#8bdcff32;font-size:14px}
+.btn{min-height:44px;border-radius:12px;font-size:9px;letter-spacing:1px}
+.primary{background:linear-gradient(120deg,#167da5,#245cb4);box-shadow:0 8px 25px #167da533}
+.actions{gap:8px;margin-top:12px}.actions button{flex:0 1 auto;min-width:0;padding:0 13px}
+.voice-hint{font-size:10px;line-height:1.6;margin-top:12px}
+.note{font-size:9px}
+.memory{border-radius:14px;background:#081522;border-color:#8bdcff22}
+.footer{font-size:8px;letter-spacing:2.2px}
+@media(max-width:700px){
+ .shell{gap:12px;padding:10px 0 24px}
+ .top{padding:7px 1px 12px}
+ .hero{display:grid;grid-template-columns:118px minmax(0,1fr);column-gap:13px;padding:3px 0 0}
+ .hero .eyebrow{font-size:7px;letter-spacing:2px}
+ .holo-stage{height:158px;width:118px;margin:0}
+ .holo-face{width:88%;height:100%}
+ .holo-readout{display:none}
+ .hero h2{font-size:22px;line-height:1.15;align-self:end;margin-bottom:6px}
+ .hero>p{font-size:10px;line-height:1.5}
+ .hero .voice-orb{height:17px;grid-column:2;grid-row:4}
+ #voiceImmersive,#voiceTalk{grid-column:2;grid-row:5;min-width:0!important;padding:0 12px;font-size:8px}
+ .stats{gap:6px}.stat{padding:9px 8px;border-radius:11px}.stat b{font-size:7px;letter-spacing:.7px}.stat span{font-size:8px;line-height:1.35}
+ .panel{padding:14px 12px;border-radius:17px}
+ .panel .head b{font-size:9px}
+ .chat{height:42vh;min-height:250px;padding:12px 4px}
+ .bubble{max-width:94%;padding:11px 13px;font-size:12px}
+ .composer{gap:7px}.composer input{padding:13px 12px;font-size:13px}.composer .btn{padding:0 12px}
+ .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .actions button{width:100%;font-size:8px;padding:0 7px}
+ .memory{padding:12px}
+}
+@media(max-width:370px){.hero{grid-template-columns:100px minmax(0,1fr)}.holo-stage{width:100px;height:145px}.hero h2{font-size:19px}}
+
 </style></head><body><main class="shell">
 <header class="top"><div class="brand"><div class="mark" aria-label="Símbolo J.A.R.V.I.S."><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 5 54 18v28L32 59 10 46V18L32 5Z" stroke="#9cf3ff" stroke-width="1.5"/><path d="M39 18v20c0 8-4 12-12 12-5 0-9-2-12-6l6-6c2 2 4 3 6 3 3 0 4-1 4-4V18h8Z" fill="#d8fbff"/><path d="M15 24h7M42 40h8" stroke="#65dfff" stroke-width="2" stroke-linecap="round"/></svg></div><div><h1>J.A.R.V.I.S.</h1><small>PERSONAL INTELLIGENCE SYSTEM</small></div></div><div class="status" id="systemStatus">INTERFACE ATIVA</div></header>
 <section class="hero" id="hero">

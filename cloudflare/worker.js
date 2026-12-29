@@ -127,6 +127,7 @@ function withSecurityHeaders(response) {
   headers.set("Permissions-Policy", "camera=(), geolocation=(), microphone=(self)");
   headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
   headers.set("Cache-Control", "no-store");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
@@ -200,6 +201,10 @@ export default {
         service: "J.A.R.V.I.S. Core",
         status: "online",
         aiConfigured: Boolean(env.AI),
+        sameOriginAppConfigured: Boolean(env.ASSETS),
+        accessAuthConfigured: Boolean(env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD),
+        archiveEncryptionConfigured: Boolean(env.JARVIS_ACCESS_KEY),
+        archiveEncryption: env.JARVIS_ACCESS_KEY ? "AES-256-GCM" : "not-configured",
         ptBrVoiceConfigured: Boolean(env.DEEPGRAM_API_KEY),
         voiceProvider: env.DEEPGRAM_API_KEY ? "deepgram-flux" : "not-configured",
         model: MODEL,

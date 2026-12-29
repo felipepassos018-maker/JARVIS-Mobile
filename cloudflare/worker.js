@@ -107,6 +107,8 @@ async function verifyCloudflareAccessJwt(request, env) {
     const now = Math.floor(Date.now() / 1000);
     if (typeof payload.exp !== "number" || payload.exp <= now || (payload.nbf && payload.nbf > now + 60)) return false;
     if (typeof payload.sub !== "string" || !payload.sub) return false;
+    const ownerEmail = String(env.CF_ACCESS_OWNER_EMAIL || "").trim().toLowerCase();
+    if (ownerEmail && String(payload.email || "").trim().toLowerCase() !== ownerEmail) return false;
     const certResponse = await fetch(issuer + "/cdn-cgi/access/certs", { headers: { "Accept": "application/json" } });
     if (!certResponse.ok) return false;
     const certs = await certResponse.json();
@@ -203,6 +205,8 @@ export default {
         aiConfigured: Boolean(env.AI),
         sameOriginAppConfigured: Boolean(env.ASSETS),
         accessAuthConfigured: Boolean(env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD),
+        accessOwnerBindingConfigured: Boolean(env.CF_ACCESS_OWNER_EMAIL),
+        deepgramZeroRetentionEnabled: String(env.DEEPGRAM_ZERO_RETENTION || "").toLowerCase() === "true",
         archiveEncryptionConfigured: Boolean(env.JARVIS_ACCESS_KEY),
         archiveEncryption: env.JARVIS_ACCESS_KEY ? "AES-256-GCM" : "not-configured",
         ptBrVoiceConfigured: Boolean(env.DEEPGRAM_API_KEY),
@@ -402,7 +406,8 @@ export default {
         const audio = await request.arrayBuffer();
         if (!audio.byteLength) return json({ error: "Gravação vazia. Tente falar novamente." }, 400);
         if (audio.byteLength > 8 * 1024 * 1024) return json({ error: "Áudio excede o limite de 8 MB." }, 413);
-        const response = await fetch("https://api.deepgram.com/v1/listen?model=nova-3&language=pt-BR&smart_format=true&punctuate=true", {
+        const zeroRetention = String(env.DEEPGRAM_ZERO_RETENTION || "").toLowerCase() === "true";
+        const response = await fetch("https://api.deepgram.com/v1/listen?model=nova-3&language=pt-BR&smart_format=true&punctuate=true" + (zeroRetention ? "&mip_opt_out=true" : ""), {
           method: "POST",
           headers: { "Authorization": "Token " + env.DEEPGRAM_API_KEY, "Content-Type": audioType },
           body: audio
@@ -523,7 +528,8 @@ export default {
       if (env.DEEPGRAM_API_KEY) {
         const model = language === "pt-BR" ? "flux-renato-pt" : "flux-jack-en";
         try {
-          const response = await fetch("https://api.deepgram.com/v2/speak?model=" + model + "&encoding=mp3", {
+          const zeroRetention = String(env.DEEPGRAM_ZERO_RETENTION || "").toLowerCase() === "true";
+          const response = await fetch("https://api.deepgram.com/v2/speak?model=" + model + "&encoding=mp3&speed=0.95&expressivity=-1" + (zeroRetention ? "&mip_opt_out=true" : ""), {
             method: "POST",
             headers: {
               "Authorization": "Token " + env.DEEPGRAM_API_KEY,

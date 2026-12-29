@@ -149,7 +149,7 @@ export default {
       if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);
       const rawLimit = url.searchParams.get("limit") || "20";
       const rawOffset = url.searchParams.get("offset") || "0";
-      if (!/^\\d{1,2}$/.test(rawLimit) || !/^\\d{1,6}$/.test(rawOffset)) {
+      if (!/^\d{1,2}$/.test(rawLimit) || !/^\d{1,6}$/.test(rawOffset)) {
         return json({ error: "Paginação inválida." }, 400);
       }
       const limit = Math.min(50, Math.max(1, Number(rawLimit)));

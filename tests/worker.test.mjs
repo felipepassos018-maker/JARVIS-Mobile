@@ -855,3 +855,50 @@ test("Deepgram Nova-3 transcription uses US regional endpoint and zero-retention
     globalThis.fetch = originalFetch;
   }
 });
+
+test("agent task API requires owner authentication", async () => {
+  const r = await worker.fetch(new Request("https://jarvis.test/agents/tasks", { method: "GET" }), env);
+  assert.equal(r.status, 401);
+});
+
+test("agent task API validates and encrypts queued tasks", async () => {
+  let inserted = false;
+  const DB = { prepare(sql) { return { bind(...values) { return { run: async () => { if (sql.startsWith("INSERT INTO jarvis_agent_tasks")) { inserted = true; assert.match(values[1], /^jenc:v1:/); assert.match(values[2], /^jenc:v1:/); } return { success: true }; }, first: async () => null, all: async () => ({ results: [] }) }; } }; } };
+  const r = await worker.fetch(req("/agents/tasks", { method: "POST", body: { title: "Revisar arquitetura", prompt: "Avalie os riscos e proponha melhorias seguras." } }), { ...env, DB });
+  const d = await r.json();
+  assert.equal(r.status, 202);
+  assert.equal(d.accepted, true);
+  assert.equal(d.task.status, "queued");
+  assert.equal(d.task.taskClass, "engineering");
+  assert.equal(inserted, true);
+});
+
+test("agent task API rejects oversized or empty task descriptions", async () => {
+  const DB = { prepare() { return { bind() { return { run: async () => ({ success: true }) }; } }; } };
+  const empty = await worker.fetch(req("/agents/tasks", { method: "POST", body: { title: "", prompt: "" } }), { ...env, DB });
+  const huge = await worker.fetch(req("/agents/tasks", { method: "POST", body: { title: "Análise", prompt: "x".repeat(5001) } }), { ...env, DB });
+  assert.equal(empty.status, 400);
+  assert.equal(huge.status, 400);
+});
+
+test("five-minute scheduler records idle heartbeats without spending model calls", async () => {
+  const calls = [];
+  const DB = { prepare(sql) { return { bind() { return { run: async () => ({ success: true }), first: async () => null }; } }; } };
+  const e = { ...env, DB, AI: { run: async (...args) => { calls.push(args); return { response: "unexpected" }; } } };
+  let pending;
+  await worker.scheduled({}, e, { waitUntil(promise) { pending = promise; } });
+  assert.ok(pending);
+  await pending;
+  assert.equal(calls.length, 0);
+});
+
+test("agent runtime migration and five-minute Cron Trigger are present", async () => {
+  const config = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+  assert.deepEqual(config.triggers.crons, ["*/5 * * * *"]);
+  const sql = await readFile(new URL("../migrations/0004_agent_runtime.sql", import.meta.url), "utf8");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_agent_tasks/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_agent_runtime/);
+  assert.match(sql, /attempts >= 0 AND attempts <= 3/);
+  assert.match(sql, /needs_approval/);
+  assert.match(sql, /lease_until/);
+});

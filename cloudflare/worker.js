@@ -801,6 +801,6 @@ export default {
     }
   },
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(runAgentCycle(env));
+    ctx.waitUntil(runAgentCycle(env, { maxConcurrency: 3 }));
   }
 };

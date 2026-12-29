@@ -75,11 +75,22 @@ A implementação deve obedecer à [Constituição técnica do J.A.R.V.I.S.](CON
 Nenhuma fase deve ativar cobrança, plano pago, cartão ou recarga automática. Quando uma capacidade não puder ser oferecida gratuitamente no ambiente atual, o sistema deve apresentar alternativas legítimas, avaliar implementação própria e informar limitações reais.
 
 
-### Fase 7A — Revisão multi-modelo inicial (implementada no código)
-- Modelo principal: `@cf/zai-org/glm-4.7-flash`.
-- Revisor independente: `@cf/google/gemma-4-26b-a4b-it`, via o mesmo binding `env.AI`, sem nova chave de provedor.
-- A segunda inferência só é chamada para pedidos identificados como engenharia, código, testes, arquitetura ou segurança; conversas comuns continuam usando uma inferência.
-- O revisor recebe somente o pedido técnico mais recente e a resposta preliminar, sem o pacote de memórias pessoais. Padrões comuns de credenciais são redigidos antes do envio.
-- Se o revisor falhar, a resposta principal continua disponível e o estado da revisão é marcado como indisponível.
-- Os dois modelos usam a cota compartilhada do Workers AI; a camada multi-modelo aumenta o consumo quando a revisão é acionada. A cota gratuita não é ilimitada e o comportamento deve ser monitorado.
-- A implementação só é considerada ativa em produção depois de confirmar o deploy do Worker e validar a resposta de `/health` e uma requisição real autorizada.
+### Fase 7A — Núcleo-chefe e especialista (implementação inicial)
+- **Autoridade única:** o J.A.R.V.I.S. Core permanece como único responsável pela resposta final ao usuário, pela identidade, pelas políticas e pela decisão de aceitar ou rejeitar recomendações internas.
+- Modelo principal e sintetizador: `@cf/zai-org/glm-4.7-flash`.
+- Especialista de auditoria: `@cf/google/gemma-4-26b-a4b-it`, via o mesmo binding `env.AI`, sem nova chave de provedor.
+- Para tarefas técnicas, o fluxo atual é: J.A.R.V.I.S. gera um rascunho → especialista audita → J.A.R.V.I.S. avalia a auditoria e produz a resposta final. Conversas comuns continuam usando uma inferência.
+- O especialista recebe somente o pedido técnico mais recente e o rascunho, sem o pacote de memórias pessoais. Padrões comuns de credenciais são redigidos antes do envio.
+- Se a auditoria ou a síntese falhar, o J.A.R.V.I.S. preserva a resposta principal e registra o estado de degradação; não transfere autoridade ao especialista.
+- As inferências compartilham a cota do Workers AI; auditoria e síntese adicionam consumo. A cota não é ilimitada e deve ser monitorada.
+- Testes automatizados verificam a cadeia de autoridade e a síntese. A implantação em produção e a validação de uma chamada real precisam ser verificadas separadamente.
+
+### Regra de hierarquia dos agentes
+1. **J.A.R.V.I.S. Core (chefe):** recebe o pedido, define objetivo, contexto, limites, orçamento e permissões; escolhe especialistas; consolida resultados; decide o que será apresentado e registra o estado real da tarefa.
+2. **Especialistas:** recebem apenas o contexto mínimo necessário, trabalham sob instruções limitadas e devolvem achados estruturados. Não podem falar diretamente com o usuário, alterar políticas, solicitar segredos ou executar ações externas.
+3. **Ferramentas:** só são acionadas pelo núcleo após checagem de escopo e autorização. Ações sensíveis exigem confirmação explícita.
+4. **Verificador:** confere evidências, testes, saídas e efeitos observáveis. Uma recomendação de especialista não equivale a uma execução bem-sucedida.
+5. **Fallback:** falha de um especialista não derruba o núcleo; o sistema retorna resultado parcial identificado ou usa uma alternativa autorizada.
+
+### Limite de integração com o ChatGPT
+O código, os prompts de sistema, os contratos, os testes e os conectores implementáveis podem ser transferidos para o repositório do J.A.R.V.I.S. Não é possível transferir pesos internos, identidade operacional, memória privada ou ferramentas internas do ChatGPT para outro aplicativo. Integrações externas precisam usar APIs e credenciais próprias, com disponibilidade e custo verificados.

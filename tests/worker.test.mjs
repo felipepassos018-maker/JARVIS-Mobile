@@ -520,3 +520,36 @@ test("D1 memory sync rejects client-supplied owner identity and invalid roles", 
   const r = await worker.fetch(req("/memory", { method: "POST", body: { conversationId: id, userId: "someone-else", messages: [{ role: "system", content: "no" }] } }), e);
   assert.equal(r.status, 400);
 });
+
+test("D1 profile memory reads an empty owner profile without inventing data", async () => {
+  const DB = { prepare(sql) { return { bind() { return { first: async () => null }; } }; } };
+  const r = await worker.fetch(new Request("https://jarvis.test/memory/profile", { headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.deepEqual(d.facts, {});
+  assert.deepEqual(d.notes, []);
+});
+
+test("D1 profile memory validates and saves facts and notes for the single owner", async () => {
+  let saved = null;
+  const DB = { prepare(sql) { return { bind(...args) { return { run: async () => { saved = { sql, args }; } }; } }; } };
+  const payload = { facts: { name: "Felipe", items: ["J.A.R.V.I.S."] }, notes: [{ text: "Continuar integração", at: "2026-12-29T00:00:00.000Z" }] };
+  const r = await worker.fetch(req("/memory/profile", { method: "POST", body: payload }), { ...env, DB });
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(d.saved, true);
+  assert.equal(d.factCount, 2);
+  assert.equal(d.noteCount, 1);
+  assert.match(saved.sql, /INSERT INTO jarvis_profile_memory/);
+  assert.equal(saved.args[0], "owner");
+  assert.deepEqual(JSON.parse(saved.args[1]), payload.facts);
+  assert.deepEqual(JSON.parse(saved.args[2]), payload.notes);
+});
+
+test("D1 profile memory rejects oversized notes and unauthenticated access", async () => {
+  const DB = { prepare() { throw new Error("must not run"); } };
+  const unauth = await worker.fetch(new Request("https://jarvis.test/memory/profile"), { ...env, DB });
+  assert.equal(unauth.status, 401);
+  const invalid = await worker.fetch(req("/memory/profile", { method: "POST", body: { facts: {}, notes: [{ text: "x".repeat(2001) }] } }), { ...env, DB });
+  assert.equal(invalid.status, 400);
+});

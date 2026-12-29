@@ -202,8 +202,14 @@ export default {
       const notes = Array.isArray(body.notes) ? body.notes : [];
       const safeFacts = {};
       for (const [key, value] of Object.entries(facts).slice(0, 20)) {
-        if (!/^[a-zA-Z0-9_-]{1,40}$/.test(key) || typeof value !== "string" || value.length > 1000) return json({ error: "Fatos de memória inválidos." }, 400);
-        if (value.trim()) safeFacts[key] = value.trim();
+        if (!/^[a-zA-Z0-9_-]{1,40}$/.test(key)) return json({ error: "Fatos de memória inválidos." }, 400);
+        if (key === "items") {
+          if (!Array.isArray(value) || value.length > 50 || value.some(item => typeof item !== "string" || item.length > 300)) return json({ error: "Lista de fatos inválida." }, 400);
+          safeFacts.items = value.map(item => item.trim()).filter(Boolean).slice(-50);
+        } else {
+          if (typeof value !== "string" || value.length > 1000) return json({ error: "Fatos de memória inválidos." }, 400);
+          if (value.trim()) safeFacts[key] = value.trim();
+        }
       }
       if (notes.length > 100 || notes.some(note => !note || typeof note.text !== "string" || !note.text.trim() || note.text.length > 2000 || (note.at != null && typeof note.at !== "string"))) return json({ error: "Notas inválidas: envie até 100 registros de texto com no máximo 2.000 caracteres." }, 400);
       const safeNotes = notes.map(note => ({ text: note.text.trim(), at: note.at || new Date().toISOString() }));

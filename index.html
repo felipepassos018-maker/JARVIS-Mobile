@@ -218,6 +218,19 @@ body:before{opacity:.24;background-image:linear-gradient(90deg,transparent 49.95
 .voice-session .voice-line p{margin:0;color:#edf8ff;font-size:11px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .voice-session .hero:after{bottom:calc(env(safe-area-inset-bottom) + 24px)}
 @media(max-width:700px){.voice-session .hero #voiceTranscript{bottom:calc(env(safe-area-inset-bottom) + 58px);max-height:24vh;width:calc(100vw - 28px);padding:8px 10px}.voice-session .voice-line p{font-size:10px}}
+
+/* Cinematic dialogue captions: clear visual identity for each speaker. */
+.voice-session .hero #voiceTranscript{max-height:30vh;gap:10px;padding:12px 14px}
+.voice-session .voice-line{width:min(90%,680px);padding:10px 14px;border-radius:14px 14px 14px 4px;background:linear-gradient(135deg,#0b293beF,#081a2beF);border:1px solid #7deaff35;border-left:3px solid #75e7f8;box-shadow:0 8px 28px #0006}
+.voice-session .voice-line-user{align-self:flex-end;border-left:1px solid #83b9ff55;border-right:3px solid #91bfff;border-radius:14px 14px 4px 14px;background:linear-gradient(135deg,#122d4beF,#10223beF)}
+.voice-session .voice-line-label{font-size:9px;letter-spacing:1.8px;font-weight:700;color:#8cecff}
+.voice-session .voice-line-user .voice-line-label{color:#a9caff}
+.voice-session .voice-line p{font-size:clamp(12px,2.5vw,14px);line-height:1.55;letter-spacing:.1px}
+.voice-session .voice-line-jarvis p{font-family:"Avenir Next",ui-rounded,-apple-system,sans-serif;color:#f0fcff}
+.voice-session .voice-line-user p{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#e4efff;font-weight:550}
+#mic,#speak,#autoVoice{display:none!important}
+.voice-session #voiceTalk{display:none!important}
+@media(max-width:700px){.voice-session .hero #voiceTranscript{max-height:29vh;padding:9px 10px}.voice-session .voice-line{width:94%;padding:9px 11px}.voice-session .voice-line p{font-size:12px}}
 </style></head><body><main class="shell">
 <header class="top"><div class="brand"><div class="mark" aria-label="Símbolo J.A.R.V.I.S."><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 5 54 18v28L32 59 10 46V18L32 5Z" stroke="#9cf3ff" stroke-width="1.5"/><path d="M39 18v20c0 8-4 12-12 12-5 0-9-2-12-6l6-6c2 2 4 3 6 3 3 0 4-1 4-4V18h8Z" fill="#d8fbff"/><path d="M15 24h7M42 40h8" stroke="#65dfff" stroke-width="2" stroke-linecap="round"/></svg></div><div><h1>J.A.R.V.I.S.</h1><small>PERSONAL INTELLIGENCE SYSTEM</small></div></div><div class="status" id="systemStatus">INTERFACE ATIVA</div></header>
 <nav class="main-tabs" aria-label="Navegação principal"><button id="presenceTab" type="button" aria-pressed="true">PRESENÇA NEURAL</button><button id="chatTab" type="button" aria-pressed="false">CHAT / HISTÓRICO</button></nav>
@@ -246,15 +259,15 @@ body:before{opacity:.24;background-image:linear-gradient(90deg,transparent 49.95
 <path class="face-line" d="M108 176 Q135 158 163 176 M197 176 Q225 158 252 176" style="stroke-width:2.2;opacity:.95"/>
 <path class="face-detail" d="M112 187 Q137 198 160 187 M200 187 Q223 198 248 187" style="stroke-width:1.25"/>
 <path class="face-line" d="M112 180 Q137 170 158 180 M202 180 Q223 170 248 180"/>
-<ellipse class="eye" cx="137" cy="180" rx="6.8" ry="4.1"/><ellipse class="eye" cx="223" cy="180" rx="6.8" ry="4.1"/>
-<circle cx="137" cy="180" r="2.5" fill="url(#irisGlow)"/><circle cx="223" cy="180" r="2.5" fill="url(#irisGlow)"/>
-<circle cx="138" cy="179" r=".8" fill="#fff"/><circle cx="224" cy="179" r=".8" fill="#fff"/>
+<ellipse class="eye" cx="137" cy="180" rx="9.2" ry="5.5"/><ellipse class="eye" cx="223" cy="180" rx="9.2" ry="5.5"/>
+<circle cx="137" cy="180" r="3.1" fill="url(#irisGlow)"/><circle cx="223" cy="180" r="3.1" fill="url(#irisGlow)"/>
+<circle cx="138" cy="179" r="1" fill="#fff"/><circle cx="224" cy="179" r="1" fill="#fff"/>
 <path class="face-detail" d="M180 181 C176 207 171 224 170 237 Q180 246 190 237 C188 225 184 207 180 181Z" style="stroke-width:1.15;opacity:.9"/>
 <path class="face-line" d="M164 245 Q171 251 180 248 Q189 251 196 245" style="stroke-width:1.05"/>
 <path class="face-detail" d="M153 265 Q180 274 207 265 M157 277 Q180 284 203 277" style="stroke-width:1.1"/>
-<path id="mouth" class="mouth" d="M147 270 Q180 281 213 270 Q180 288 147 270Z"/><path class="blink" d="M116 180 Q137 192 158 180 M202 180 Q223 192 244 180"/>
+<path id="mouth" class="mouth" d="M139 269 Q180 285 221 269 Q180 299 139 269Z"/><path class="blink" d="M116 180 Q137 192 158 180 M202 180 Q223 192 244 180"/>
 <path class="face-detail" d="M105 238 Q113 268 134 285 M255 238 Q247 268 226 285 M126 300 Q143 326 180 331 Q217 326 234 300" style="stroke-width:1.2"/>
-<path class="face-line" d="M127 292 Q180 315 233 292 M145 333 Q180 347 215 333 M180 385 L180 414 M142 382 L126 418 M218 382 L234 418"/>
+<path class="face-line" d="M127 292 Q180 315 233 292 M145 333 Q180 347 215 333 "/>
 <path class="face-line" d="M112 105 Q180 75 248 105 M100 125 Q180 97 260 125 M96 145 Q180 122 264 145"/>
 <path class="face-detail" d="M95 210 L105 248 M265 210 L255 248 M117 315 L139 355 M243 315 L221 355"/>
 <path class="glitch" d="M83 154 H125 M236 154 H277 M91 258 H123 M237 258 H269"/>

@@ -118,7 +118,8 @@ export default {
 
     const isVoiceRequest = url.pathname === "/speak";
     const isMemoryRequest = url.pathname === "/memory";
-    const validMethod = isMemoryRequest
+    const isProfileMemoryRequest = url.pathname === "/memory/profile";
+    const validMethod = isMemoryRequest || isProfileMemoryRequest
       ? ["GET", "POST"].includes(request.method)
       : request.method === "POST";
     if ((!isVoiceRequest && url.pathname !== "/chat" && !isMemoryRequest) || !validMethod) {
@@ -136,6 +137,17 @@ export default {
     const authorization = request.headers.get("Authorization") || "";
     if (authorization !== `Bearer ${env.JARVIS_ACCESS_KEY}`) {
       return json({ error: "Acesso não autorizado." }, 401);
+    }
+
+    if (isProfileMemoryRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);
+      try {
+        const row = await env.DB.prepare("SELECT facts_json, notes_json, updated_at FROM jarvis_profile_memory WHERE id = ?").bind("owner").first();
+        return json({ facts: row ? JSON.parse(row.facts_json) : {}, notes: row ? JSON.parse(row.notes_json) : [], updatedAt: row?.updated_at || null, memoryPersistenceAvailable: true });
+      } catch (error) {
+        console.error("JARVIS D1 profile memory read failed:", String(error?.message || error).slice(0, 200));
+        return json({ error: "Não foi possível recuperar fatos e notas salvos." }, 503);
+      }
     }
 
     if (isMemoryRequest && request.method === "GET") {
@@ -183,6 +195,29 @@ export default {
       return json({ error: "Envie um JSON válido." }, 400);
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "O corpo da requisição deve ser um objeto JSON." }, 400);
+
+    if (isProfileMemoryRequest) {
+      if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);
+      const facts = body.facts && typeof body.facts === "object" && !Array.isArray(body.facts) ? body.facts : {};
+      const notes = Array.isArray(body.notes) ? body.notes : [];
+      const safeFacts = {};
+      for (const [key, value] of Object.entries(facts).slice(0, 20)) {
+        if (!/^[a-zA-Z0-9_-]{1,40}$/.test(key) || typeof value !== "string" || value.length > 1000) return json({ error: "Fatos de memória inválidos." }, 400);
+        if (value.trim()) safeFacts[key] = value.trim();
+      }
+      if (notes.length > 100 || notes.some(note => !note || typeof note.text !== "string" || !note.text.trim() || note.text.length > 2000 || (note.at != null && typeof note.at !== "string"))) return json({ error: "Notas inválidas: envie até 100 registros de texto com no máximo 2.000 caracteres." }, 400);
+      const safeNotes = notes.map(note => ({ text: note.text.trim(), at: note.at || new Date().toISOString() }));
+      const factsJson = JSON.stringify(safeFacts), notesJson = JSON.stringify(safeNotes);
+      if (new TextEncoder().encode(factsJson + notesJson).byteLength > 24000) return json({ error: "A memória de fatos e notas excede 24 KB." }, 413);
+      const now = new Date().toISOString();
+      try {
+        await env.DB.prepare("INSERT INTO jarvis_profile_memory (id, facts_json, notes_json, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET facts_json = excluded.facts_json, notes_json = excluded.notes_json, updated_at = excluded.updated_at").bind("owner", factsJson, notesJson, now).run();
+        return json({ saved: true, factCount: Object.keys(safeFacts).length, noteCount: safeNotes.length, updatedAt: now, memoryPersistenceAvailable: true });
+      } catch (error) {
+        console.error("JARVIS D1 profile memory write failed:", String(error?.message || error).slice(0, 200));
+        return json({ error: "Não foi possível salvar fatos e notas no banco remoto." }, 503);
+      }
+    }
 
     if (isMemoryRequest) {
       if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);

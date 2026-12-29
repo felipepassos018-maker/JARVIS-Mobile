@@ -73,3 +73,13 @@ A implementação deve obedecer à [Constituição técnica do J.A.R.V.I.S.](CON
 - **Fase 10 — Independência progressiva:** priorizar execução local e componentes próprios quando forem viáveis no iPhone e na infraestrutura gratuita disponível.
 
 Nenhuma fase deve ativar cobrança, plano pago, cartão ou recarga automática. Quando uma capacidade não puder ser oferecida gratuitamente no ambiente atual, o sistema deve apresentar alternativas legítimas, avaliar implementação própria e informar limitações reais.
+
+
+### Fase 7A — Revisão multi-modelo inicial (implementada no código)
+- Modelo principal: `@cf/zai-org/glm-4.7-flash`.
+- Revisor independente: `@cf/google/gemma-4-26b-a4b-it`, via o mesmo binding `env.AI`, sem nova chave de provedor.
+- A segunda inferência só é chamada para pedidos identificados como engenharia, código, testes, arquitetura ou segurança; conversas comuns continuam usando uma inferência.
+- O revisor recebe somente o pedido técnico mais recente e a resposta preliminar, sem o pacote de memórias pessoais. Padrões comuns de credenciais são redigidos antes do envio.
+- Se o revisor falhar, a resposta principal continua disponível e o estado da revisão é marcado como indisponível.
+- Os dois modelos usam a cota compartilhada do Workers AI; a camada multi-modelo aumenta o consumo quando a revisão é acionada. A cota gratuita não é ilimitada e o comportamento deve ser monitorado.
+- A implementação só é considerada ativa em produção depois de confirmar o deploy do Worker e validar a resposta de `/health` e uma requisição real autorizada.

@@ -35,9 +35,10 @@ test("service worker parses and uses a versioned cache", () => {
   assert.match(serviceWorker, /const CACHE=['"]jarvis-mobile-v\d+['"]/);
 });
 
-test("browser does not persist the private access key", () => {
-  assert.doesNotMatch(html, /localStorage\.setItem\(\s*['"]jarvis_access_key['"]/);
-  assert.match(html, /localStorage\.removeItem\(['"]jarvis_access_key['"]\)/);
+test("browser keeps the private access key only in the current tab session", () => {
+  assert.doesNotMatch(html, /localStorage\.setItem\(\s*['"]jarvis_access_key/);
+  assert.match(html, /sessionStorage\.getItem\("jarvis_access_key_session"\)/);
+  assert.match(html, /sessionStorage\.setItem\("jarvis_access_key_session",key\)/);
 });
 
 test("Worker enforces the configured origin and private bearer key", () => {

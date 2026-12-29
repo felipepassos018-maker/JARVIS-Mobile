@@ -6,7 +6,7 @@
 - The hosted build uses same-origin API requests and hides the legacy bearer-key field.
 - The Worker validates Cloudflare Access JWT signatures, issuer, audience, expiry, and subject when Access mode is configured. If `CF_ACCESS_OWNER_EMAIL` is set, it also requires the JWT email to match that exact owner address. In Access mode, an invalid/missing Access JWT is rejected and the legacy bearer key is **not** accepted as a fallback.
 - The voice session has a five-minute idle timeout and a thirty-minute hard limit. Speech and transcription requests are abortable and time-bounded; backgrounding, freezing, page exit, and manual exit all stop the microphone and cancel active voice requests.
-- Deepgram zero-data-retention is supported behind the `DEEPGRAM_ZERO_RETENTION=true` setting. It is deliberately not enabled by default because opting out of Deepgram's Model Improvement Program may remove its 50% discount; approve the pricing trade-off before activating it.
+- Deepgram zero-data-retention is enabled by default for both speech recognition and synthesis using `mip_opt_out=true`. Set `DEEPGRAM_ZERO_RETENTION=false` only if you explicitly want to re-enable Deepgram's Model Improvement Program. Deepgram's March 2026 pricing update states that opting in or out no longer changes Pay-as-you-Go or Growth rates.
 - Until Access is configured, the existing GitHub Pages app and bearer-key flow remain available as a compatibility path.
 - D1 conversation titles, message bodies, profile facts, and notes are encrypted with AES-256-GCM before new writes. The authenticated `/memory/encrypt-legacy` endpoint migrates older plaintext rows in bounded batches; the app starts this migration automatically after owner authentication.
 - The hosted document loads its application logic and stylesheet from same-origin static assets. The Worker applies a restrictive Content Security Policy that disallows inline scripts; the existing inline style attributes remain allowed for the current visual layout.
@@ -41,12 +41,12 @@ The Cloudflare sign-in happens before the app loads. The app no longer asks for 
 4. Copy the key once. Deepgram does not show the secret again.
 5. In Cloudflare **Workers & Pages → jarvis-core-api → Settings → Variables and Secrets**, add a **Secret** named exactly `DEEPGRAM_API_KEY` and paste the key there. Never paste it into GitHub source files, the app, or a chat.
 6. Save and redeploy.
-7. Optional privacy setting: add a plain-text variable `DEEPGRAM_ZERO_RETENTION=true` only after approving the pricing trade-off. This adds `mip_opt_out=true` to both transcription and synthesis requests. Deepgram says opted-out audio, transcripts, text, and generated audio are retained only as long as processing requires, but its pricing terms may remove the 50% MIP discount. The public `/health` endpoint should then report `ptBrVoiceConfigured: true` without revealing the key.
+7. Zero-retention is already on by default. You do not need to add a variable. The Worker sends `mip_opt_out=true` for transcription and synthesis. If you ever explicitly want to opt back into model improvement, set the plain-text variable `DEEPGRAM_ZERO_RETENTION=false`. The public `/health` endpoint should then report `ptBrVoiceConfigured: true` without revealing the key.
 
 The Worker uses:
 - STT: Deepgram Nova-3, Brazilian Portuguese, through `api.us.deepgram.com`.
 - TTS: Deepgram Flux `flux-renato-pt`, Brazilian male voice, through `api.us.deepgram.com`.
-- The regional endpoint pins processing to the United States and has the same published pricing as the global endpoint. Full in-region retention guarantees require `DEEPGRAM_ZERO_RETENTION=true`; MIP opt-out may remove Deepgram's 50% discount.
+- The regional endpoint pins processing to the United States and has the same published pricing as the global endpoint. Combined with the default MIP opt-out, audio, transcripts, text, and generated audio are retained only as long as processing requires; Deepgram retains request metadata and usage logs for 90 days.
 
 ## Verification checklist
 
@@ -57,7 +57,7 @@ The Worker uses:
 - The app can send a chat request and restore/sync D1 memory without any bearer key typed into the app.
 - `DEEPGRAM_API_KEY` exists only as a Cloudflare Worker secret.
 - `CF_ACCESS_OWNER_EMAIL` is set to the one permitted account.
-- `/health` reports Portuguese neural voice configured and, if enabled, `deepgramZeroRetentionEnabled: true`.
+- `/health` reports Portuguese neural voice configured and `deepgramZeroRetentionEnabled: true`.
 - A short microphone recording is transcribed and a spoken reply is returned through Flux TTS.
 
 ## Privacy boundary

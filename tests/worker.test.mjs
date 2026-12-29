@@ -983,10 +983,11 @@ test("agent runtime requeues a failed task below the attempt limit without expos
   }; } }; } };
   const result = await runAgentCycle({ ...env, DB, AI: { run: async () => { throw new Error("private provider detail"); } } });
   assert.equal(result.status, "error");
-  const retry = writes.find(entry => entry.sql.includes("last_error = ? WHERE status = 'running' AND lease_until = ?"));
+  const retry = writes.find(entry => entry.sql.includes("last_error = ? WHERE id = ? AND status = 'running' AND lease_until = ?"));
   assert.ok(retry);
   assert.equal(retry.args[0], 3);
   assert.match(retry.args[2], /Falha ao executar tarefa/);
+  assert.equal(retry.args[3], task.id);
   assert.doesNotMatch(retry.args[2], /private provider detail/);
 });
 

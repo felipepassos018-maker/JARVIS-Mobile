@@ -99,7 +99,7 @@ async function verifyCloudflareAccessJwt(request, env) {
     const header = decodeJwtPart(parts[0]);
     const payload = decodeJwtPart(parts[1]);
     if (header.alg !== "RS256" || !header.kid) return false;
-    const teamHost = String(env.CF_ACCESS_TEAM_DOMAIN).replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+    const teamHost = String(env.CF_ACCESS_TEAM_DOMAIN).replace(/^https?:\/\//, "").replace(/\/$/, "");
     const issuer = "https://" + teamHost;
     if (payload.iss !== issuer) return false;
     const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];

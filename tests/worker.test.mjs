@@ -87,7 +87,7 @@ test("frontend exposes a real core health check", async () => {
 });
 test("frontend reports timeout errors clearly", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /Tempo esgotado \(30 s\)/);
+  assert.match(html, /Tempo esgotado \(90 s\)/);
 });
 test("notes storage failure is handled without breaking the UI", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");

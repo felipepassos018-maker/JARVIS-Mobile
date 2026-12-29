@@ -78,7 +78,9 @@ export default {
         aiConfigured: Boolean(env.AI),
         ptBrVoiceConfigured: Boolean(env.DEEPGRAM_API_KEY),
         voiceProvider: env.DEEPGRAM_API_KEY ? "deepgram-flux" : "not-configured",
-        model: MODEL
+        model: MODEL,
+        reviewerModel: REVIEW_MODEL,
+        multiModelReviewAvailable: Boolean(env.AI)
       });
     }
 

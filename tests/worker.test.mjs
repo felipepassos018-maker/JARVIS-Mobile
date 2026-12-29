@@ -460,6 +460,26 @@ test("D1 memory endpoint returns an empty archive for a new conversation", async
   assert.equal(calls.length, 1);
 });
 
+test("D1 memory endpoint restores saved messages in sequence", async () => {
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  const DB = {
+    prepare(sql) {
+      return { bind(...args) {
+        if (sql.includes("SELECT id, title")) return { first: async () => ({ id, title: "Conversa salva" }) };
+        if (sql.includes("SELECT role, content")) return { all: async () => ({ results: [{ role: "user", content: "Olá" }, { role: "assistant", content: "Olá! Estou aqui." }] }) };
+        throw new Error("Unexpected SQL");
+      } };
+    }
+  };
+  const e = { ...env, DB };
+  const r = await worker.fetch(new Request("https://jarvis.test/memory?conversationId=" + id, { headers: { Authorization: "Bearer " + secret } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(d.conversation.title, "Conversa salva");
+  assert.deepEqual(d.messages.map(m => m.role), ["user", "assistant"]);
+  assert.equal(d.messages[1].content, "Olá! Estou aqui.");
+});
+
 test("D1 memory sync validates messages and batches an owner-scoped archive", async () => {
   let batchStatements = [];
   const DB = {

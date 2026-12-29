@@ -427,7 +427,7 @@ test("specialist outage preserves the core answer instead of failing the convers
 
 test("migration enforces project and role referential integrity", async () => {
   const sql = await readFile(new URL("../migrations/0001_continuous_memory.sql", import.meta.url), "utf8");
-  assert.match(sql, /project_id TEXT REFERENCES projects\\(id\\) ON DELETE SET NULL/);
-  assert.match(sql, /assigned_role_id TEXT REFERENCES role_appointments\\(id\\) ON DELETE SET NULL/);
+  assert.ok(sql.includes("project_id TEXT REFERENCES projects(id) ON DELETE SET NULL"));
+  assert.ok(sql.includes("assigned_role_id TEXT REFERENCES role_appointments(id) ON DELETE SET NULL"));
   assert.match(sql, /PRAGMA foreign_keys = ON/);
 });

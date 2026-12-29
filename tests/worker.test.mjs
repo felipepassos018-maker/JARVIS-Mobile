@@ -682,3 +682,64 @@ test("D1 archive encrypts data at rest and decrypts it only for an authenticated
   assert.deepEqual(data.messages.map(m => m.content), ["Minha conversa privada", "Informação confidencial"]);
   assert.equal(data.archiveEncryption, "AES-256-GCM");
 });
+
+test("Cloudflare Access accepts a correctly signed owner-session JWT for the configured audience", async () => {
+  const pair = await crypto.subtle.generateKey(
+    { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["sign", "verify"]
+  );
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  jwk.kid = "jarvis-test-kid";
+  const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const head = encode({ alg: "RS256", typ: "JWT", kid: jwk.kid });
+  const now = Math.floor(Date.now() / 1000);
+  const payload = encode({ iss: "https://jarvis.cloudflareaccess.com", aud: ["expected-app-audience"], sub: "owner-test", exp: now + 300, nbf: now - 5 });
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(head + "." + payload));
+  const token = head + "." + payload + "." + Buffer.from(signature).toString("base64url");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    if (String(url).endsWith("/cdn-cgi/access/certs")) return new Response(JSON.stringify({ keys: [jwk] }), { headers: { "Content-Type": "application/json" } });
+    return originalFetch(url);
+  };
+  try {
+    const request = new Request("https://jarvis.test/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + secret, "Cf-Access-Jwt-Assertion": token },
+      body: JSON.stringify({ messages: [{ role: "user", content: "Olá." }] })
+    });
+    const response = await worker.fetch(request, { ...env, CF_ACCESS_TEAM_DOMAIN: "jarvis.cloudflareaccess.com", CF_ACCESS_AUD: "expected-app-audience" });
+    assert.equal(response.status, 200);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("D1 profile memory round-trips encrypted facts and notes", async () => {
+  let stored = null;
+  const DB = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          if (sql.startsWith("INSERT INTO jarvis_profile_memory")) return { run: async () => { stored = { facts_json: args[1], notes_json: args[2], updated_at: args[3] }; } };
+          if (sql.startsWith("SELECT facts_json")) return { first: async () => stored };
+          if (sql.startsWith("UPDATE jarvis_profile_memory")) return { run: async () => ({ success: true }) };
+          return { run: async () => ({ success: true }) };
+        }
+      };
+    }
+  };
+  const e = { ...env, DB };
+  const payload = { facts: { name: "Felipe", items: ["Memória privada"] }, notes: [{ text: "Lembrar integração de voz" }] };
+  const save = await worker.fetch(req("/memory/profile", { method: "POST", body: payload }), e);
+  assert.equal(save.status, 200);
+  assert.match(stored.facts_json, /^jenc:v1:/);
+  assert.match(stored.notes_json, /^jenc:v1:/);
+  assert.doesNotMatch(stored.facts_json + stored.notes_json, /Felipe|Memória privada|integração de voz/);
+  const read = await worker.fetch(new Request("https://jarvis.test/memory/profile", { headers: { Authorization: "Bearer " + secret } }), e);
+  const data = await read.json();
+  assert.equal(read.status, 200);
+  assert.deepEqual(data.facts, payload.facts);
+  assert.equal(data.notes[0].text, payload.notes[0].text);
+  assert.equal(data.archiveEncryption, "AES-256-GCM");
+});

@@ -31,9 +31,16 @@ function redactForReview(value) {
     .replace(/((?:api[_-]?key|access[_-]?key|secret|token)\s*[:=]\s*)["']?[^\s"',;]+/gi, "$1[REDACTED]");
 }
 
-function isEngineeringTask(value) {
+function classifyTask(value) {
   const normalized = String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  return /(codigo|programa|programar|bug|bugs|erro|arquitetura|seguranca|implementa|worker|github|deploy|script|refator|api|endpoint|integracao|repositorio|javascript|html|css|json)/.test(normalized);
+  if (/(codigo|programa|programar|bug|bugs|erro|arquitetura|seguranca|implementa|worker|github|deploy|script|refator|api|endpoint|integracao|repositorio|javascript|html|css|json)/.test(normalized)) return "engineering";
+  if (/(pesquise|pesquisa|fontes|atualizado|atualizacao|noticias|comparar|compare|evidencia|documentacao)/.test(normalized)) return "research";
+  if (/(plano|planeje|estrategia|prioridade|roadmap|organize|etapas|projeto)/.test(normalized)) return "planning";
+  if (/(escreva|redija|roteiro|legenda|email|texto|publicacao|conteudo)/.test(normalized)) return "writing";
+  return "general";
+}
+function isEngineeringTask(value) {
+  return classifyTask(value) === "engineering";
 }
 function json(data, status = 200, origin = APP_ORIGIN) {
   return new Response(JSON.stringify(data), {
@@ -251,6 +258,7 @@ export default {
       const choice = result?.choices?.[0] || result?.response?.choices?.[0] || result?.result?.choices?.[0] || null;
       // J.A.R.V.I.S. is the sole user-facing authority. Specialist models provide
       // private evidence; only the primary model decides what reaches the user.
+      const taskClass = classifyTask(latestUserMessage);
       let finalAnswer = answer;
       let reviewStatus = "not-needed";
       let synthesisStatus = "not-needed";
@@ -317,7 +325,9 @@ export default {
           reviewModel: reviewStatus === "not-needed" ? null : REVIEW_MODEL,
           reviewStatus,
           synthesisStatus,
-          userFacingAuthority: "jarvis-core"
+          userFacingAuthority: "jarvis-core",
+          taskClass,
+          agentPlan: taskClass === "engineering" ? ["jarvis-core", "technical-auditor", "jarvis-synthesis"] : ["jarvis-core"]
         }
       });
     } catch (error) {

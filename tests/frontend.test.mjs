@@ -134,7 +134,7 @@ test("release 1.5 hologram includes lip sync, blink, and continuous voice sessio
   assert.match(html, /@keyframes blink/);
   assert.match(html, /function scheduleVoiceCapture/);
   assert.match(html, /voiceSessionActive/);
-  assert.match(html, /r\.continuous=false/);
+  assert.match(html, /r\.continuous=true/);
   assert.match(html, /r\.interimResults=true/);
   assert.match(html, /pointermove/);
   assert.match(html, /--tilt-x/);

@@ -46,6 +46,23 @@ test("last message must be from the user", async () => {
   const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "assistant", content: "Somente resposta" }] } }), env);
   assert.equal(r.status, 400);
 });
+test("JARVIS falls back to GLM when the primary core model is unavailable", async () => {
+  const calls = [];
+  const e = { ...env, AI: { run: async (model) => {
+    calls.push(model);
+    if (model === "@cf/openai/gpt-oss-120b") throw new Error("temporary primary outage");
+    return { response: "Resposta recuperada pelo núcleo alternativo." };
+  } } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "Olá, JARVIS." }] } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.deepEqual(calls, ["@cf/openai/gpt-oss-120b", "@cf/zai-org/glm-4.7-flash"]);
+  assert.equal(d.reply, "Resposta recuperada pelo núcleo alternativo.");
+  assert.equal(d.model, "@cf/zai-org/glm-4.7-flash");
+  assert.equal(d.generation.fallbackUsed, true);
+  assert.equal(d.generation.userFacingAuthority, "jarvis-core");
+});
+
 test("reasoning-only model output is never exposed as the answer", async () => {
   const e = { ...env, AI: { run: async () => ({ choices: [{ message: { reasoning: "internal reasoning must stay hidden" } }] }) } };
   const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "teste" }] } }), e);
@@ -256,9 +273,9 @@ test("JARVIS remains the sole user-facing authority and synthesizes specialist r
   const d = await r.json();
   assert.equal(r.status, 200);
   assert.equal(calls.length, 3);
-  assert.match(calls[0].model, /glm-4\.7-flash/);
+  assert.match(calls[0].model, /gpt-oss-120b/);
   assert.match(calls[1].model, /gemma-4-26b-a4b-it/);
-  assert.match(calls[2].model, /glm-4\.7-flash/);
+  assert.match(calls[2].model, /gpt-oss-120b/);
   assert.match(calls[2].input.messages.at(-1).content, /núcleo-chefe J\.A\.R\.V\.I\.S\./);
   assert.equal(d.reply, "Resposta final consolidada pelo núcleo JARVIS.");
   assert.doesNotMatch(d.reply, /Gemma|revisão técnica independente/i);

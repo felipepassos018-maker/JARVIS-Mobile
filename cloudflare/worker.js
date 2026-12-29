@@ -97,19 +97,23 @@ export default {
         reviewerModel: REVIEW_MODEL,
         multiModelReviewAvailable: Boolean(env.AI),
         d1BindingConfigured: Boolean(env.DB),
-        persistentMemoryConfigured: false,
-        memoryPersistenceAvailable: false,
-        memoryProvider: "local-browser-only",
-        memoryPersistenceStatus: env.DB ? "d1-bound-api-pending" : "d1-not-configured"
+        persistentMemoryConfigured: Boolean(env.DB),
+        memoryPersistenceAvailable: Boolean(env.DB),
+        memoryProvider: env.DB ? "cloudflare-d1" : "local-browser-only",
+        memoryPersistenceStatus: env.DB ? "owner-conversation-api-ready" : "d1-not-configured"
       });
     }
 
     const isVoiceRequest = url.pathname === "/speak";
-    if ((!isVoiceRequest && url.pathname !== "/chat") || request.method !== "POST") {
+    const isMemoryRequest = url.pathname === "/memory";
+    const validMethod = isMemoryRequest
+      ? ["GET", "POST"].includes(request.method)
+      : request.method === "POST";
+    if ((!isVoiceRequest && url.pathname !== "/chat" && !isMemoryRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 
-    if (!isVoiceRequest && !env.AI) {
+    if (url.pathname === "/chat" && !env.AI) {
       return json({ error: "Workers AI ainda não está conectado ao Worker." }, 503);
     }
 
@@ -120,6 +124,31 @@ export default {
     const authorization = request.headers.get("Authorization") || "";
     if (authorization !== `Bearer ${env.JARVIS_ACCESS_KEY}`) {
       return json({ error: "Acesso não autorizado." }, 401);
+    }
+
+    if (isMemoryRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);
+      const conversationId = url.searchParams.get("conversationId") || "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
+        return json({ error: "Identificador de conversa inválido." }, 400);
+      }
+      try {
+        const conversation = await env.DB.prepare(
+          "SELECT id, title, created_at, updated_at FROM jarvis_conversations WHERE id = ?"
+        ).bind(conversationId).first();
+        if (!conversation) return json({ conversation: null, messages: [], memoryPersistenceAvailable: true });
+        const result = await env.DB.prepare(
+          "SELECT role, content, created_at FROM jarvis_messages WHERE conversation_id = ? ORDER BY sequence_no ASC"
+        ).bind(conversationId).all();
+        return json({
+          conversation,
+          messages: Array.isArray(result.results) ? result.results : [],
+          memoryPersistenceAvailable: true
+        });
+      } catch (error) {
+        console.error("JARVIS D1 memory read failed:", String(error?.message || error).slice(0, 200));
+        return json({ error: "Não foi possível recuperar a conversa salva." }, 503);
+      }
     }
 
     const contentType = request.headers.get("Content-Type") || "";
@@ -135,6 +164,44 @@ export default {
       return json({ error: "Envie um JSON válido." }, 400);
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "O corpo da requisição deve ser um objeto JSON." }, 400);
+
+    if (isMemoryRequest) {
+      if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);
+      const conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
+        return json({ error: "Identificador de conversa inválido." }, 400);
+      }
+      if (!Array.isArray(body.messages) || body.messages.length > 40) {
+        return json({ error: "Envie até 40 mensagens para salvar." }, 400);
+      }
+      const messages = body.messages.map((message) => ({
+        role: message?.role,
+        content: typeof message?.content === "string" ? message.content.slice(0, 6000) : ""
+      }));
+      if (messages.some(message => !["user", "assistant"].includes(message.role) || !message.content.trim())) {
+        return json({ error: "A conversa contém mensagens inválidas." }, 400);
+      }
+      const now = new Date().toISOString();
+      const title = (messages.find(message => message.role === "user")?.content || "Nova conversa").slice(0, 80);
+      try {
+        const statements = [
+          env.DB.prepare(
+            "INSERT INTO jarvis_conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, title = CASE WHEN jarvis_conversations.title = 'Nova conversa' THEN excluded.title ELSE jarvis_conversations.title END"
+          ).bind(conversationId, title, now, now),
+          env.DB.prepare("DELETE FROM jarvis_messages WHERE conversation_id = ?").bind(conversationId)
+        ];
+        messages.forEach((message, index) => {
+          statements.push(env.DB.prepare(
+            "INSERT INTO jarvis_messages (id, conversation_id, role, content, created_at, sequence_no) VALUES (?, ?, ?, ?, ?, ?)"
+          ).bind(conversationId + ":" + (index + 1), conversationId, message.role, message.content, now, index + 1));
+        });
+        await env.DB.batch(statements);
+        return json({ saved: true, savedMessages: messages.length, memoryPersistenceAvailable: true });
+      } catch (error) {
+        console.error("JARVIS D1 memory write failed:", String(error?.message || error).slice(0, 200));
+        return json({ error: "Não foi possível salvar a conversa no banco remoto." }, 503);
+      }
+    }
 
     if (isVoiceRequest) {
       const text = typeof body.text === "string" ? body.text.trim() : "";

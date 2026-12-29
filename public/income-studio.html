@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#030812"><meta name="description" content="J.A.R.V.I.S. Income Studio — central local de ofertas, propostas e acompanhamento comercial.">
+<title>J.A.R.V.I.S. • Income Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#030812;--panel:#0a1a29;--line:#8adfff30;--cyan:#9cecff;--ice:#eaf8ff;--muted:#8aa5b7;--mint:#75f0c4}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:var(--ice);background:radial-gradient(ellipse at 50% 0%,#103b59 0,#071a2b 38%,var(--bg) 82%)}main{max-width:850px;margin:auto;padding:22px 0 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:16px}.brand{font-size:12px;letter-spacing:3px;color:var(--cyan)}a{color:var(--cyan)}h1{font-size:26px;font-weight:550;margin:22px 0 6px}p,.muted{color:var(--muted);line-height:1.5;font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{border:1px solid var(--line);border-radius:15px;padding:15px;background:linear-gradient(145deg,#0b1d2de8,#06111df2);min-width:0}.wide{grid-column:1/-1}label{display:block;color:#b9d9e9;font-size:12px;margin:12px 0 6px}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;background:#04111d;color:var(--ice);font:inherit;font-size:14px}textarea{min-height:92px;resize:vertical}button{border:1px solid #77dfff55;border-radius:10px;background:#10344a;color:var(--ice);padding:11px 14px;font-weight:600;margin-top:10px;cursor:pointer}button.primary{background:#14506a;border-color:#65dcff}button.danger{border-color:#a65b5b;color:#ffc0c0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row button{flex:1}.metric{font-size:24px;color:var(--mint);font-weight:650}.item{border-top:1px solid var(--line);padding:12px 0}.item:first-child{border-top:0}.item strong{display:block}.tag{font-size:10px;color:var(--mint);letter-spacing:1px}.empty{padding:12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:12px}.foot{font-size:11px;color:var(--muted);margin-top:22px}@media(max-width:600px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.top{align-items:flex-start}.row button{min-width:100%}}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="brand">J.A.R.V.I.S. / INCOME STUDIO</div><a href="./">← Voltar ao núcleo</a></div>
+<h1>Central de renda digital</h1>
+<p>Primeiro módulo comercial do J.A.R.V.I.S. Crie uma oferta simples, prepare uma abordagem e acompanhe contatos. Funciona localmente no aparelho, sem conta externa ou serviço pago.</p>
+<div class="grid">
+<section class="card"><div class="tag">PAINEL</div><p>Contatos registrados</p><div class="metric" id="leadCount">0</div><p>Oportunidades em acompanhamento</p></section>
+<section class="card"><div class="tag">RESULTADO</div><p>Vendas marcadas como concluídas</p><div class="metric" id="salesTotal">R$ 0,00</div><p>Valor informado manualmente</p></section>
+<section class="card wide">
+<div class="tag">01 / CONSTRUTOR DE OFERTA</div><h2>Pacote de conteúdo para pequenos negócios</h2>
+<p>Oferta inicial sugerida: um pacote de conteúdo para negócios locais. Ajuste a entrega e o preço conforme sua capacidade; não prometa resultados de vendas ou alcance.</p>
+<label for="business">Tipo de negócio</label><input id="business" value="salão de beleza" maxlength="80">
+<label for="deliverables">O que será entregue</label><textarea id="deliverables">8 ideias de posts, 4 roteiros curtos para Reels e 8 legendas personalizadas.</textarea>
+<label for="price">Preço inicial (R$)</label><input id="price" type="number" min="0" step="0.01" value="79">
+<div class="row"><button class="primary" id="makeOffer">Gerar apresentação</button><button id="copyOffer">Copiar texto</button></div>
+<label for="offerText">Texto da oferta</label><textarea id="offerText" placeholder="Sua apresentação aparecerá aqui." readonly></textarea>
+</section>
+<section class="card wide">
+<div class="tag">02 / PROSPECÇÃO</div><h2>Registrar oportunidade</h2>
+<label for="leadName">Nome do negócio ou contato</label><input id="leadName" maxlength="100" placeholder="Ex.: Studio Bella">
+<label for="leadChannel">Canal de contato</label><select id="leadChannel"><option>Instagram</option><option>WhatsApp</option><option>E-mail</option><option>Indicação</option><option>Outro</option></select>
+<label for="leadStatus">Etapa</label><select id="leadStatus"><option>Encontrado</option><option>Abordado</option><option>Respondeu</option><option>Proposta enviada</option><option>Venda concluída</option><option>Sem interesse</option></select>
+<label for="leadValue">Valor potencial ou vendido (R$)</label><input id="leadValue" type="number" min="0" step="0.01" placeholder="0,00">
+<div class="row"><button class="primary" id="saveLead">Salvar oportunidade</button></div>
+</section>
+<section class="card wide">
+<div class="tag">03 / FUNIL COMERCIAL</div><h2>Seus contatos</h2><div id="leadList" class="empty">Nenhuma oportunidade registrada ainda.</div>
+<div class="row"><button id="exportData">Exportar meus dados</button><button class="danger" id="clearData">Apagar dados locais</button></div>
+</section>
+</div>
+<p class="foot">Privacidade: os registros ficam apenas no armazenamento local deste navegador. Não há sincronização, envio automático de mensagens, processamento de pagamentos ou garantia de renda. Exporte seus dados para manter uma cópia.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='jarvis_income_leads_v1';
+let leads=[];try{const parsed=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(parsed))leads=parsed}catch{}
+const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(leads));render();return true}catch{$('leadList').textContent='Não foi possível salvar. Exporte ou libere espaço no navegador.';return false}}
+function render(){$('leadCount').textContent=leads.length;$('salesTotal').textContent=money(leads.filter(x=>x.status==='Venda concluída').reduce((a,x)=>a+Number(x.value||0),0));const list=$('leadList');if(!leads.length){list.className='empty';list.textContent='Nenhuma oportunidade registrada ainda.';return}list.className='';list.replaceChildren();[...leads].reverse().forEach(item=>{const row=document.createElement('div');row.className='item';const title=document.createElement('strong');title.textContent=item.name;const meta=document.createElement('span');meta.className='muted';meta.textContent=item.channel+' • '+item.status+' • '+money(item.value);const del=document.createElement('button');del.className='danger';del.textContent='Excluir';del.addEventListener('click',()=>{leads=leads.filter(x=>x.id!==item.id);save()});row.append(title,meta,document.createElement('br'),del);list.append(row)})}
+function buildOffer(){const business=$('business').value.trim()||'seu negócio',deliverables=$('deliverables').value.trim(),price=Number($('price').value);if(!deliverables||!Number.isFinite(price)||price<0){$('offerText').value='Preencha as entregas e um preço válido.';return}return 'Olá! Tudo bem? Estou oferecendo um pacote de conteúdo para '+business+'.\n\nA proposta inclui: '+deliverables+'\n\nValor inicial: '+money(price)+'.\n\nSe fizer sentido, posso entender um pouco melhor o perfil do negócio e adaptar a proposta. Sem compromisso!'}
+$('makeOffer').addEventListener('click',()=>{$('offerText').value=buildOffer()||''});
+$('copyOffer').addEventListener('click',async()=>{const text=$('offerText').value||buildOffer();$('offerText').value=text||'';if(!text)return;try{await navigator.clipboard.writeText(text);$('copyOffer').textContent='Copiado!'}catch{$('offerText').focus();$('offerText').select();$('copyOffer').textContent='Selecione e copie'}})
+$('saveLead').addEventListener('click',()=>{const name=$('leadName').value.trim();if(!name){$('leadName').focus();return}leads.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,channel:$('leadChannel').value,status:$('leadStatus').value,value:Math.max(0,Number($('leadValue').value)||0),createdAt:new Date().toISOString()});if(save()){$('leadName').value='';$('leadValue').value=''}});
+$('exportData').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),leads},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='jarvis-income-backup.json';a.click();URL.revokeObjectURL(url)});
+$('clearData').addEventListener('click',()=>{if(confirm('Apagar todas as oportunidades salvas neste navegador?')){leads=[];save()}});
+render();$('makeOffer').click();
+</script></body></html>

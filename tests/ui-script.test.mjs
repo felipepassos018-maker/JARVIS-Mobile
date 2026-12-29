@@ -43,3 +43,24 @@ test("voice session exit clears capture timers, stops tracks, and handles backgr
   assert.match(html, /document\.addEventListener\('visibilitychange'/);
   assert.match(html, /window\.addEventListener\('pagehide'/);
 });
+
+test("Cloudflare-hosted JARVIS frontend parses and uses same-origin APIs without a typed bearer key", async () => {
+  const hostedHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const scripts = [];
+  let cursor = 0;
+  while (true) {
+    const open = hostedHtml.indexOf("<script", cursor);
+    if (open < 0) break;
+    const start = hostedHtml.indexOf(">", open) + 1;
+    const end = hostedHtml.indexOf("</script>", start);
+    if (start <= 0 || end < 0) break;
+    const source = hostedHtml.slice(start, end);
+    if (source.trim()) scripts.push(source);
+    cursor = end + 9;
+  }
+  assert.ok(scripts.length > 0);
+  for (const script of scripts) new vm.Script(script);
+  assert.match(hostedHtml, /const API_URL=location\.origin\+"\/chat"/);
+  assert.match(hostedHtml, /const accessMode=location\.hostname==="jarvis-core-api\.felipepassos018\.workers\.dev"/);
+  assert.match(hostedHtml, /keyInput\.closest\("\.secure-settings"\)\?\.remove\(\)/);
+});

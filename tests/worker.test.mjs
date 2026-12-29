@@ -384,15 +384,15 @@ test("health explicitly reports persistent memory as unavailable without a D1 bi
   assert.equal(d.persistentMemoryConfigured, false);
   assert.equal(d.memoryProvider, "local-browser-only");
 });
-test("health distinguishes a configured D1 binding from implemented persistent memory", async () => {
+test("health reports D1-backed conversation persistence when the binding exists", async () => {
   const e = { ...env, DB: { prepare() {} } };
   const r = await worker.fetch(req("/health"), e);
   const d = await r.json();
   assert.equal(d.d1BindingConfigured, true);
-  assert.equal(d.persistentMemoryConfigured, false);
-  assert.equal(d.memoryPersistenceAvailable, false);
-  assert.equal(d.memoryProvider, "local-browser-only");
-  assert.equal(d.memoryPersistenceStatus, "d1-bound-api-pending");
+  assert.equal(d.persistentMemoryConfigured, true);
+  assert.equal(d.memoryPersistenceAvailable, true);
+  assert.equal(d.memoryProvider, "cloudflare-d1");
+  assert.equal(d.memoryPersistenceStatus, "owner-conversation-api-ready");
   assert.doesNotMatch(JSON.stringify(d), /prepare|database_id|secret/i);
 });
 test("specialist tasks execute core, reviewer, and chief synthesis in order", async () => {
@@ -432,4 +432,60 @@ test("migration enforces project and role referential integrity", async () => {
   const sql = await readFile(new URL("../migrations/0001_continuous_memory.sql", import.meta.url), "utf8");
   assert.ok(sql.includes("project_id TEXT REFERENCES projects(id) ON DELETE SET NULL"));
   assert.ok(sql.includes("assigned_role_id TEXT REFERENCES role_appointments(id) ON DELETE SET NULL"));
+});
+
+test("D1 memory endpoint rejects unauthenticated reads", async () => {
+  const e = { ...env, DB: { prepare() { throw new Error("must not run"); } } };
+  const r = await worker.fetch(new Request("https://jarvis.test/memory?conversationId=123e4567-e89b-42d3-a456-426614174000"), e);
+  assert.equal(r.status, 401);
+});
+
+test("D1 memory endpoint validates conversation identifiers", async () => {
+  const e = { ...env, DB: { prepare() { throw new Error("must not run"); } } };
+  const r = await worker.fetch(req("/memory?conversationId=not-an-id", { headers: { Authorization: "Bearer " + secret } }), e);
+  assert.equal(r.status, 400);
+});
+
+test("D1 memory endpoint returns an empty archive for a new conversation", async () => {
+  const calls = [];
+  const DB = { prepare(sql) { return { bind(...args) { calls.push({ sql, args }); return { first: async () => null, all: async () => ({ results: [] }) }; } }; } };
+  const e = { ...env, DB };
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  const r = await worker.fetch(new Request("https://jarvis.test/memory?conversationId=" + id, { headers: { Authorization: "Bearer " + secret } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(d.memoryPersistenceAvailable, true);
+  assert.equal(d.conversation, null);
+  assert.deepEqual(d.messages, []);
+  assert.equal(calls.length, 2);
+});
+
+test("D1 memory sync validates messages and batches an owner-scoped archive", async () => {
+  let batchStatements = [];
+  const DB = {
+    prepare(sql) { return { sql, bind(...args) { return { sql, args }; } }; },
+    async batch(statements) { batchStatements = statements; return []; }
+  };
+  const e = { ...env, DB };
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  const messages = [{ role: "user", content: "Continuar projeto" }, { role: "assistant", content: "Vamos continuar." }];
+  const r = await worker.fetch(req("/memory", { method: "POST", body: { conversationId: id, messages } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(d.saved, true);
+  assert.equal(d.savedMessages, 2);
+  assert.equal(d.memoryPersistenceAvailable, true);
+  assert.equal(batchStatements.length, 4);
+  assert.match(batchStatements[0].sql, /INSERT INTO jarvis_conversations/);
+  assert.match(batchStatements[1].sql, /DELETE FROM jarvis_messages/);
+  assert.match(batchStatements[2].sql, /INSERT INTO jarvis_messages/);
+  assert.equal(batchStatements[2].args[2], "user");
+  assert.equal(batchStatements[3].args[2], "assistant");
+});
+
+test("D1 memory sync rejects client-supplied owner identity and invalid roles", async () => {
+  const e = { ...env, DB: { batch() { throw new Error("must not run"); }, prepare() { throw new Error("must not run"); } } };
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  const r = await worker.fetch(req("/memory", { method: "POST", body: { conversationId: id, userId: "someone-else", messages: [{ role: "system", content: "no" }] } }), e);
+  assert.equal(r.status, 400);
 });

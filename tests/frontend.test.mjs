@@ -134,3 +134,23 @@ test("release 1.5 hologram includes lip sync, blink, and continuous voice sessio
   assert.match(html, /pointermove/);
   assert.match(html, /--tilt-x/);
 });
+
+
+test("Income Studio exists and is linked from the main PWA", async () => {
+  const income = await readFile(new URL("../income-studio.html", import.meta.url), "utf8");
+  assert.match(html, /href="\.\/income-studio\.html"/);
+  assert.match(income, /id="makeOffer"/);
+  assert.match(income, /id="saveLead"/);
+  assert.match(income, /id="exportData"/);
+  assert.match(income, /localStorage/);
+  assert.match(income, /Venda concluída/);
+  const scripts = [...income.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)].map(m => m[1]);
+  assert.equal(scripts.length, 1);
+  assert.doesNotThrow(() => new Function(scripts[0]));
+});
+
+test("Income Studio is cached and release is versioned", () => {
+  assert.match(serviceWorker, /jarvis-mobile-v22/);
+  assert.match(serviceWorker, /income-studio\\.html/);
+  assert.ok(html.includes("RELEASE 1.9"));
+});

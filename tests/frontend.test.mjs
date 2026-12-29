@@ -62,8 +62,8 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v22/);
-  assert.ok(html.includes("RELEASE 1.9"));
+  assert.match(serviceWorker, /jarvis-mobile-v23/);
+  assert.ok(html.includes("RELEASE 2.0"));
   assert.match(html, /O que você lembra/);
 });
 
@@ -118,8 +118,8 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /autoVoiceBeforeImmersive=autoVoice/);
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
-  assert.ok(html.includes("RELEASE 1.9"));
-  assert.match(serviceWorker, /jarvis-mobile-v22/);
+  assert.ok(html.includes("RELEASE 2.0"));
+  assert.match(serviceWorker, /jarvis-mobile-v23/);
 });
 
 
@@ -150,7 +150,21 @@ test("Income Studio exists and is linked from the main PWA", async () => {
 });
 
 test("Income Studio is cached and release is versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v22/);
+  assert.match(serviceWorker, /jarvis-mobile-v23/);
   assert.ok(serviceWorker.includes("income-studio.html"));
-  assert.ok(html.includes("RELEASE 1.9"));
+  assert.ok(html.includes("RELEASE 2.0"));
+});
+
+test("release 2.0 renders a reactive neural core for listening, thinking, and speaking", () => {
+  assert.match(avatar3d, /function features\(time,state\)/);
+  assert.match(avatar3d, /state==='listening'/);
+  assert.match(avatar3d, /state==='thinking'/);
+  assert.match(avatar3d, /state==='speaking'/);
+  assert.match(avatar3d, /state=\['speaking','thinking','listening'\]/);
+  assert.match(html, /@keyframes neuralScan/);
+  assert.match(html, /@keyframes neuralOrbit/);
+  assert.match(html, /@keyframes neuralVoice/);
+  assert.match(html, /Núcleo neural holográfico e reativo/);
+  assert.ok(html.includes("RELEASE 2.0"));
+  assert.match(serviceWorker, /jarvis-mobile-v23/);
 });

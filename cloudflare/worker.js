@@ -225,12 +225,13 @@ export default {
     const isMemoryRequest = url.pathname === "/memory";
     const isConversationListRequest = url.pathname === "/memory/conversations";
     const isProfileMemoryRequest = url.pathname === "/memory/profile";
+    const isArchiveMigrationRequest = url.pathname === "/memory/encrypt-legacy";
     const validMethod = isConversationListRequest
       ? request.method === "GET"
       : isMemoryRequest || isProfileMemoryRequest
         ? ["GET", "POST"].includes(request.method)
         : request.method === "POST";
-    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest) || !validMethod) {
+    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 
@@ -248,6 +249,49 @@ export default {
     const legacyAuthorized = !accessModeConfigured && Boolean(env.JARVIS_ACCESS_KEY) && authorization === `Bearer ${env.JARVIS_ACCESS_KEY}`;
     if (!(accessAuthorized || legacyAuthorized)) {
       return json({ error: "Acesso não autorizado. Entre pela autenticação protegida do J.A.R.V.I.S." }, 401);
+    }
+
+    if (isArchiveMigrationRequest && request.method === "POST") {
+      if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);
+      try {
+        const prefixPattern = ARCHIVE_CIPHER_PREFIX + "%";
+        const [conversations, messages, profiles] = await Promise.all([
+          env.DB.prepare("SELECT id, title FROM jarvis_conversations WHERE title NOT LIKE ? LIMIT 20").bind(prefixPattern).all(),
+          env.DB.prepare("SELECT id, conversation_id, role, content, created_at FROM jarvis_messages WHERE content NOT LIKE ? LIMIT 20").bind(prefixPattern).all(),
+          env.DB.prepare("SELECT id, facts_json, notes_json FROM jarvis_profile_memory WHERE facts_json NOT LIKE ? OR notes_json NOT LIKE ? LIMIT 1").bind(prefixPattern, prefixPattern).all()
+        ]);
+        const statements = [];
+        for (const row of conversations.results || []) {
+          statements.push(env.DB.prepare("UPDATE jarvis_conversations SET title = ? WHERE id = ?")
+            .bind(await encryptArchiveValue(row.title, env), row.id));
+        }
+        for (const row of messages.results || []) {
+          statements.push(env.DB.prepare("UPDATE jarvis_messages SET content = ? WHERE id = ?")
+            .bind(await encryptArchiveValue(row.content, env), row.id));
+        }
+        for (const row of profiles.results || []) {
+          const facts = typeof row.facts_json === "string" && row.facts_json.startsWith(ARCHIVE_CIPHER_PREFIX)
+            ? row.facts_json : await encryptArchiveValue(row.facts_json, env);
+          const notes = typeof row.notes_json === "string" && row.notes_json.startsWith(ARCHIVE_CIPHER_PREFIX)
+            ? row.notes_json : await encryptArchiveValue(row.notes_json, env);
+          statements.push(env.DB.prepare("UPDATE jarvis_profile_memory SET facts_json = ?, notes_json = ? WHERE id = ?")
+            .bind(facts, notes, row.id));
+        }
+        if (statements.length) await env.DB.batch(statements);
+        const remainingRow = await env.DB.prepare(
+          "SELECT (SELECT COUNT(*) FROM jarvis_conversations WHERE title NOT LIKE ?) + (SELECT COUNT(*) FROM jarvis_messages WHERE content NOT LIKE ?) + (SELECT COUNT(*) FROM jarvis_profile_memory WHERE facts_json NOT LIKE ? OR notes_json NOT LIKE ?) AS remaining"
+        ).bind(prefixPattern, prefixPattern, prefixPattern, prefixPattern).first();
+        const remaining = Number(remainingRow?.remaining || 0);
+        return json({
+          migrated: { conversations: (conversations.results || []).length, messages: (messages.results || []).length, profiles: (profiles.results || []).length },
+          remaining,
+          complete: remaining === 0,
+          archiveEncryption: "AES-256-GCM"
+        });
+      } catch (error) {
+        console.error("JARVIS D1 archive encryption migration failed:", String(error?.message || error).slice(0, 200));
+        return json({ error: "Não foi possível concluir a criptografia do histórico antigo." }, 503);
+      }
     }
 
     if (isConversationListRequest && request.method === "GET") {

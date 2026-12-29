@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 const worker = (await import(new URL("../cloudflare/worker.js", import.meta.url))).default;
+const { runAgentCycle } = await import(new URL("../cloudflare/agent-runtime.js", import.meta.url));
 const secret = "test-only-secret";
 const env = { JARVIS_ACCESS_KEY: secret, AI: { run: async () => ({ response: "Resposta de teste." }) } };
 const req = (path, {method="GET",body,headers={}}={}) => new Request("https://jarvis.test"+path,{method,headers:{...(body===undefined?{}:{"Content-Type":"application/json","Authorization":"Bearer "+secret}),...headers},body:body===undefined?undefined:typeof body==="string"?body:JSON.stringify(body)});
@@ -901,4 +902,32 @@ test("agent runtime migration and five-minute Cron Trigger are present", async (
   assert.match(sql, /attempts >= 0 AND attempts <= 3/);
   assert.match(sql, /needs_approval/);
   assert.match(sql, /lease_until/);
+});
+
+
+test("agent runtime executes one encrypted task, stores encrypted output, and records success", async () => {
+  const enc = async value => {
+    const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("JARVIS-D1-ARCHIVE-ENCRYPTION-V1:" + secret));
+    const key = await crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const bytes = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+    const b64 = bytes => Buffer.from(bytes).toString("base64");
+    return "jenc:v1:" + b64(iv) + ":" + b64(new Uint8Array(bytes));
+  };
+  const task = { id: "task-1", title: await enc("Revisão"), prompt: await enc("Analise riscos."), task_class: "engineering", attempts: 1 };
+  const writes = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { writes.push({ sql, args }); return { success: true }; },
+    first: async () => sql.includes("RETURNING id, title, prompt") ? task : null
+  }; } }; } };
+  const calls = [];
+  const result = await runAgentCycle({ ...env, DB, AI: { run: async (model, input) => { calls.push({ model, input }); return { response: "Plano seguro concluído." }; } } });
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.taskId, "task-1");
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].input.messages[1].content, /Analise riscos\./);
+  const completion = writes.find(entry => entry.sql.includes("SET status = 'succeeded'"));
+  assert.ok(completion, "task completion must be persisted");
+  assert.match(completion.args[0], /^jenc:v1:/, "result must be encrypted at rest");
+  assert.ok(writes.some(entry => entry.sql.includes("last_status = 'succeeded'")), "runtime heartbeat must record success");
 });

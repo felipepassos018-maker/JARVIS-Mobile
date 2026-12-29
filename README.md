@@ -2,6 +2,8 @@
 
 Princípios de confiabilidade, lealdade, execução verificada e custo zero por padrão: [`docs/CONSTITUTION-JARVIS.md`](docs/CONSTITUTION-JARVIS.md).
 
+Modelo organizacional, departamentos de IA e arquitetura de memória contínua: [`docs/OPERATING-MODEL-AND-MEMORY.md`](docs/OPERATING-MODEL-AND-MEMORY.md).
+
 Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloudflare Workers e memória local no dispositivo.
 
 ## Recursos implementados

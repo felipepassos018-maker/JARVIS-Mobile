@@ -122,7 +122,7 @@ export default {
     const validMethod = isMemoryRequest || isProfileMemoryRequest
       ? ["GET", "POST"].includes(request.method)
       : request.method === "POST";
-    if ((!isVoiceRequest && url.pathname !== "/chat" && !isMemoryRequest) || !validMethod) {
+    if ((!isVoiceRequest && url.pathname !== "/chat" && !isMemoryRequest && !isProfileMemoryRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 

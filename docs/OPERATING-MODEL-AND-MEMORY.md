@@ -100,8 +100,15 @@ Memory must not depend on sending only the last few chat messages from one brows
 - Keep a compact working summary for speed, but always be able to trace it to original records.
 - Apply retention limits only as an explicit, visible policy; never silently discard important history.
 
+## Initial durable schema
+
+The first D1 migration is `migrations/0001_continuous_memory.sql`. It defines users, sessions, conversations, complete ordered messages, provenance-aware memories, projects, task records and role appointments. Role appointments default to `proposed`; SQL triggers reject `approved` or `active` states unless CEO-approval metadata is present and scoped to the owning user.
+
+The trigger is a defense-in-depth data invariant, not proof of a human click by itself. The Worker must authenticate the CEO session and verify an explicit approval action before writing approval metadata. Never expose D1 directly to the browser. Do not connect or run the migration until the database binding, authentication implementation, ownership checks, backup/export path and security tests are ready.
+
 ## Storage, privacy and continuity
 
+- Initial candidate: Cloudflare D1, using the schema in `migrations/0001_continuous_memory.sql`. Its documented Free plan currently includes 5 million rows read/day, 100,000 rows written/day and 5 GB total storage; each Free database is limited to 500 MB. These are quotas, not unlimited capacity, and requests stop when daily quotas are reached. Re-verify before deployment. [Official pricing](https://developers.cloudflare.com/d1/platform/pricing/) · [limits](https://developers.cloudflare.com/d1/platform/limits/).
 - Use a durable server-side database for synchronized memory, with local browser cache for offline access and fast UI.
 - The database provider and plan must be verified as usable without payment before activation. If no suitable free durable store is available, disclose that limitation and keep exportable local storage as a temporary mode.
 - Encrypt transport, restrict database access to the Worker, validate ownership on every read/write, and never put database credentials or model keys in the frontend.

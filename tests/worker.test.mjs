@@ -99,12 +99,14 @@ test("automatic voice does not speak the temporary thinking message", async () =
   assert.match(html, /if\(autoVoice&&!\/\^Consultando o núcleo\/i\.test\(t\)\)/);
 });
 
-test("voice interface uses one JARVIS identity and routes speech through neural playback", async () => {
+test("voice interface uses one JARVIS identity, visible transcript, and iOS-compatible neural playback", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /Perfil vocal único J\.A\.R\.V\.I\.S\./);
   assert.doesNotMatch(html, /id="voiceChoice"|jarvis_voice_choice/);
-  assert.match(html, /audioContext\.decodeAudioData\(bytes\)/);
+  assert.match(html, /new Audio\(activeAudioUrl\)/);
   assert.match(html, /language:'pt-BR'/);
+  assert.match(html, /id="voiceTranscript"/);
+  assert.match(html, /voice-session \.hero #voiceTranscript/);
 });
 test("AI requests expose a processing state in the core", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");

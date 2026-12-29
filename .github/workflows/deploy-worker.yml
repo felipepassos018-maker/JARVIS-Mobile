@@ -64,7 +64,7 @@ jobs:
             aiConfigured: true,
             d1BindingConfigured: true,
             persistentMemoryConfigured: true,
-    profileMemoryConfigured: true,
+            profileMemoryConfigured: true,
             memoryPersistenceAvailable: true,
             memoryPersistenceStatus: "owner-conversation-api-ready"
           };

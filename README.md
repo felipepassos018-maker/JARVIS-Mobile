@@ -1,5 +1,7 @@
 # J.A.R.V.I.S. Mobile
 
+Princípios de confiabilidade, lealdade, execução verificada e custo zero por padrão: [`docs/CONSTITUTION-JARVIS.md`](docs/CONSTITUTION-JARVIS.md).
+
 Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloudflare Workers e memória local no dispositivo.
 
 ## Recursos implementados

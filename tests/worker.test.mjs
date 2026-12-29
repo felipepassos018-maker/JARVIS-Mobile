@@ -641,7 +641,7 @@ test("Worker origin serves the app with hardened browser security headers", asyn
 
 test("Cloudflare Access mode fails closed and never falls back to the legacy bearer key", async () => {
   const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "oi" }] } }), {
-    ...env, CF_ACCESS_TEAM_DOMAIN: "jarvis.cloudflareaccess.com", CF_ACCESS_AUD: "expected-app-audience"
+    ...env, CF_ACCESS_TEAM_DOMAIN: "jarvis.cloudflareaccess.com", CF_ACCESS_AUD: "expected-app-audience", CF_ACCESS_OWNER_EMAIL: "owner@example.com"
   });
   assert.equal(r.status, 401);
 });

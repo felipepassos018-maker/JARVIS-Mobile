@@ -1,4 +1,6 @@
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
+const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
+const ALLOWED_ORIGINS = new Set([APP_ORIGIN, WORKER_ORIGIN]);
 const MODEL = "@cf/openai/gpt-oss-120b";
 const FALLBACK_MODEL = "@cf/zai-org/glm-4.7-flash";
 const REVIEW_MODEL = "@cf/google/gemma-4-26b-a4b-it";
@@ -79,6 +81,55 @@ async function decryptArchiveValue(value, env) {
   const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToBytes(parts[0]) }, key, base64ToBytes(parts[1]));
   return { value: new TextDecoder().decode(decrypted), legacy: false };
 }
+function decodeBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+function decodeJwtPart(value) {
+  return JSON.parse(new TextDecoder().decode(decodeBase64Url(value)));
+}
+async function verifyCloudflareAccessJwt(request, env) {
+  const assertion = request.headers.get("Cf-Access-Jwt-Assertion") || "";
+  if (!assertion || !env.CF_ACCESS_TEAM_DOMAIN || !env.CF_ACCESS_AUD) return false;
+  const parts = assertion.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const header = decodeJwtPart(parts[0]);
+    const payload = decodeJwtPart(parts[1]);
+    if (header.alg !== "RS256" || !header.kid) return false;
+    const teamHost = String(env.CF_ACCESS_TEAM_DOMAIN).replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+    const issuer = "https://" + teamHost;
+    if (payload.iss !== issuer) return false;
+    const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+    if (!audiences.includes(env.CF_ACCESS_AUD)) return false;
+    const now = Math.floor(Date.now() / 1000);
+    if (typeof payload.exp !== "number" || payload.exp <= now || (payload.nbf && payload.nbf > now + 60)) return false;
+    if (typeof payload.sub !== "string" || !payload.sub) return false;
+    const certResponse = await fetch(issuer + "/cdn-cgi/access/certs", { headers: { "Accept": "application/json" } });
+    if (!certResponse.ok) return false;
+    const certs = await certResponse.json();
+    const jwk = (certs.keys || []).find(key => key.kid === header.kid && key.kty === "RSA");
+    if (!jwk) return false;
+    const publicKey = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    const signed = new TextEncoder().encode(parts[0] + "." + parts[1]);
+    return await crypto.subtle.verify({ name: "RSASSA-PKCS1-v1_5" }, publicKey, decodeBase64Url(parts[2]), signed);
+  } catch {
+    return false;
+  }
+}
+function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("Permissions-Policy", "camera=(), geolocation=(), microphone=(self)");
+  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  headers.set("Cache-Control", "no-store");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 function json(data, status = 200, origin = APP_ORIGIN) {
   return new Response(JSON.stringify(data), {
     status,
@@ -96,7 +147,7 @@ function json(data, status = 200, origin = APP_ORIGIN) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
-    if (origin && origin !== APP_ORIGIN) {
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
       return new Response("Origin not allowed", { status: 403 });
     }
 
@@ -114,6 +165,10 @@ export default {
     }
 
     const url = new URL(request.url);
+    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations"]);
+    if (!apiPath.has(url.pathname) && !url.pathname.startsWith("/memory/") && env.ASSETS) {
+      return withSecurityHeaders(await env.ASSETS.fetch(request));
+    }
 
     if (url.pathname === "/health" && request.method === "GET") {
       let memoryReady = false;
@@ -171,9 +226,12 @@ export default {
       return json({ error: "Chave de acesso ainda não configurada no servidor." }, 503);
     }
 
+    const accessModeConfigured = Boolean(env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD);
+    const accessAuthorized = accessModeConfigured ? await verifyCloudflareAccessJwt(request, env) : false;
     const authorization = request.headers.get("Authorization") || "";
-    if (authorization !== `Bearer ${env.JARVIS_ACCESS_KEY}`) {
-      return json({ error: "Acesso não autorizado." }, 401);
+    const legacyAuthorized = !accessModeConfigured && Boolean(env.JARVIS_ACCESS_KEY) && authorization === `Bearer ${env.JARVIS_ACCESS_KEY}`;
+    if (!(accessAuthorized || legacyAuthorized)) {
+      return json({ error: "Acesso não autorizado. Entre pela autenticação protegida do J.A.R.V.I.S." }, 401);
     }
 
     if (isConversationListRequest && request.method === "GET") {

@@ -648,3 +648,37 @@ test("Worker accepts its own origin for same-origin frontend requests", async ()
   const r = await worker.fetch(new Request("https://jarvis-core-api.felipepassos018.workers.dev/health", { headers: { Origin: "https://jarvis-core-api.felipepassos018.workers.dev" } }), env);
   assert.equal(r.status, 200);
 });
+
+test("D1 archive encrypts data at rest and decrypts it only for an authenticated owner read", async () => {
+  const id = "123e4567-e89b-42d3-a456-426614174000";
+  let savedTitle = "";
+  let savedMessages = [];
+  const DB = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          if (sql.includes("INSERT INTO jarvis_conversations")) savedTitle = args[1];
+          if (sql.includes("INSERT INTO jarvis_messages")) savedMessages.push({ role: args[2], content: args[3], created_at: args[4] });
+          if (sql.startsWith("SELECT id, title")) return { first: async () => ({ id, title: savedTitle, created_at: "2026-12-29", updated_at: "2026-12-29" }) };
+          if (sql.startsWith("SELECT role, content")) return { all: async () => ({ results: savedMessages }) };
+          if (sql.startsWith("UPDATE")) return { run: async () => ({ success: true }) };
+          return { run: async () => ({ success: true }) };
+        }
+      };
+    },
+    async batch() { return []; }
+  };
+  const e = { ...env, DB };
+  const messages = [{ role: "user", content: "Minha conversa privada" }, { role: "assistant", content: "Informação confidencial" }];
+  const save = await worker.fetch(req("/memory", { method: "POST", body: { conversationId: id, messages } }), e);
+  assert.equal(save.status, 200);
+  assert.match(savedTitle, /^jenc:v1:/);
+  assert.match(savedMessages[0].content, /^jenc:v1:/);
+  assert.doesNotMatch(savedTitle + savedMessages.map(m => m.content).join(" "), /Minha conversa privada|Informação confidencial/);
+  const read = await worker.fetch(new Request("https://jarvis.test/memory?conversationId=" + id, { headers: { Authorization: "Bearer " + secret } }), e);
+  const data = await read.json();
+  assert.equal(read.status, 200);
+  assert.equal(data.conversation.title, "Minha conversa privada");
+  assert.deepEqual(data.messages.map(m => m.content), ["Minha conversa privada", "Informação confidencial"]);
+  assert.equal(data.archiveEncryption, "AES-256-GCM");
+});

@@ -824,7 +824,7 @@ test("Deepgram Flux TTS sends Brazilian Renato voice through the US endpoint wit
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("X-JARVIS-Voice"), "flux-renato-pt");
     assert.equal(seen[0].url, "https://api.us.deepgram.com/v2/speak?model=flux-renato-pt&encoding=mp3&speed=0.95&expressivity=-1");
-    const privateResponse = await worker.fetch(request.clone(), { ...env, DEEPGRAM_API_KEY: "deepgram-test", DEEPGRAM_ZERO_RETENTION: "true" });
+    const privateResponse = await worker.fetch(req("/speak", { method: "POST", body: { text: "Olá, Felipe.", language: "pt-BR" } }), { ...env, DEEPGRAM_API_KEY: "deepgram-test", DEEPGRAM_ZERO_RETENTION: "true" });
     assert.equal(privateResponse.status, 200);
     assert.match(seen[1].url, /mip_opt_out=true/);
   } finally {

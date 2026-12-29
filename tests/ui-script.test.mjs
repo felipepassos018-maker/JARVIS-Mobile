@@ -44,7 +44,7 @@ test("voice session exit clears capture timers, stops tracks, and handles backgr
   assert.match(html, /window\.addEventListener\('pagehide'/);
 });
 
-test("Cloudflare-hosted JARVIS frontend parses and uses same-origin APIs without a typed bearer key", async () => {
+test("Cloudflare-hosted JARVIS detects Access from health and keeps legacy auth when Access is off", async () => {
   const hostedHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.doesNotMatch(hostedHtml, /<script>/i);
@@ -59,7 +59,7 @@ test("service worker never caches private API or memory responses", async () => 
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
-  assert.match(sw, /jarvis-mobile-v29/);
+  assert.match(sw, /jarvis-mobile-v30/);
 });
 
 test("hosted voice mode cannot remain stuck: idle and hard limits clean up all active work", async () => {

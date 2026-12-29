@@ -376,3 +376,50 @@ test("all AI role appointments remain proposed until explicit CEO approval", asy
   assert.match(sql, /NEW\.approved_by != NEW\.user_id/);
   assert.match(sql, /CEO approval required before activating a role/);
 });
+
+
+test("health explicitly reports persistent memory as unavailable without a D1 binding", async () => {
+  const r = await worker.fetch(req("/health"), env);
+  const d = await r.json();
+  assert.equal(d.persistentMemoryConfigured, false);
+  assert.equal(d.memoryProvider, "local-browser-only");
+});
+test("health reports D1 binding presence without exposing database details", async () => {
+  const e = { ...env, DB: { prepare() {} } };
+  const r = await worker.fetch(req("/health"), e);
+  const d = await r.json();
+  assert.equal(d.persistentMemoryConfigured, true);
+  assert.equal(d.memoryProvider, "cloudflare-d1");
+  assert.doesNotMatch(JSON.stringify(d), /prepare|database_id|secret/i);
+});
+test("specialist tasks execute core, reviewer, and chief synthesis in order", async () => {
+  const calls = [];
+  const e = { ...env, AI: { run: async (model) => {
+    calls.push(model);
+    if (model === "@cf/google/gemma-4-26b-a4b-it") return { response: "A auditoria não encontrou falhas concretas." };
+    return { response: "Resposta final verificada." };
+  } } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "Analise este bug no Worker e proponha uma correção." }] } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.deepEqual(calls, ["@cf/openai/gpt-oss-120b", "@cf/google/gemma-4-26b-a4b-it", "@cf/openai/gpt-oss-120b"]);
+  assert.equal(d.reply, "Resposta final verificada.");
+  assert.equal(d.generation.reviewStatus, "completed");
+  assert.equal(d.generation.synthesisStatus, "completed");
+  assert.equal(d.generation.userFacingAuthority, "jarvis-core");
+});
+test("specialist outage preserves the core answer instead of failing the conversation", async () => {
+  const calls = [];
+  const e = { ...env, AI: { run: async (model) => {
+    calls.push(model);
+    if (model === "@cf/google/gemma-4-26b-a4b-it") throw new Error("reviewer unavailable");
+    return { response: "Resposta principal preservada." };
+  } } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "Revise a arquitetura do Worker." }] } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.deepEqual(calls, ["@cf/openai/gpt-oss-120b", "@cf/google/gemma-4-26b-a4b-it"]);
+  assert.equal(d.reply, "Resposta principal preservada.");
+  assert.equal(d.generation.reviewStatus, "unavailable");
+  assert.equal(d.generation.synthesisStatus, "not-needed");
+});

@@ -600,3 +600,24 @@ test("D1 conversation index requires authentication", async () => {
   const r = await worker.fetch(new Request("https://jarvis.test/memory/conversations"), { ...env, DB });
   assert.equal(r.status, 401);
 });
+
+
+test("voice transcription requires the optional Deepgram secret without leaking configuration", async () => {
+  const r = await worker.fetch(new Request("https://jarvis.test/listen", { method: "POST", headers: { Authorization: "Bearer " + secret, "Content-Type": "audio/webm" }, body: new Uint8Array([1,2,3]) }), env);
+  const d = await r.json();
+  assert.equal(r.status, 503);
+  assert.match(d.error, /transcrição de voz não configurada/i);
+  assert.doesNotMatch(JSON.stringify(d), /test-only-secret/);
+});
+
+test("voice transcription rejects unsupported media types", async () => {
+  const e = { ...env, DEEPGRAM_API_KEY: "private-test-key" };
+  const r = await worker.fetch(new Request("https://jarvis.test/listen", { method: "POST", headers: { Authorization: "Bearer " + secret, "Content-Type": "text/plain" }, body: "audio" }), e);
+  assert.equal(r.status, 415);
+});
+
+test("voice transcription rejects unauthenticated requests", async () => {
+  const e = { ...env, DEEPGRAM_API_KEY: "private-test-key" };
+  const r = await worker.fetch(new Request("https://jarvis.test/listen", { method: "POST", headers: { "Content-Type": "audio/webm" }, body: new Uint8Array([1,2,3]) }), e);
+  assert.equal(r.status, 401);
+});

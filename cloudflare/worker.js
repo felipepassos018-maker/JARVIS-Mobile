@@ -108,7 +108,7 @@ async function verifyCloudflareAccessJwt(request, env) {
     if (typeof payload.exp !== "number" || payload.exp <= now || (payload.nbf && payload.nbf > now + 60)) return false;
     if (typeof payload.sub !== "string" || !payload.sub) return false;
     const ownerEmail = String(env.CF_ACCESS_OWNER_EMAIL || "").trim().toLowerCase();
-    if (ownerEmail && String(payload.email || "").trim().toLowerCase() !== ownerEmail) return false;
+    if (!ownerEmail || String(payload.email || "").trim().toLowerCase() !== ownerEmail) return false;
     const certResponse = await fetch(issuer + "/cdn-cgi/access/certs", { headers: { "Accept": "application/json" } });
     if (!certResponse.ok) return false;
     const certs = await certResponse.json();

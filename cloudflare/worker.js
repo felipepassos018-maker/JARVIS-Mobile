@@ -451,11 +451,12 @@ export default {
           ).bind(conversationId, encryptedTitle, now, now),
           env.DB.prepare("DELETE FROM jarvis_messages WHERE conversation_id = ?").bind(conversationId)
         ];
-        messages.forEach((message, index) => {
+        for (const [index, message] of messages.entries()) {
+          const encryptedContent = await encryptArchiveValue(message.content, env);
           statements.push(env.DB.prepare(
             "INSERT INTO jarvis_messages (id, conversation_id, role, content, created_at, sequence_no) VALUES (?, ?, ?, ?, ?, ?)"
-          ).bind(conversationId + ":" + (index + 1), conversationId, message.role, await encryptArchiveValue(message.content, env), now, index + 1));
-        });
+          ).bind(conversationId + ":" + (index + 1), conversationId, message.role, encryptedContent, now, index + 1));
+        }
         await env.DB.batch(statements);
         return json({ saved: true, savedMessages: messages.length, memoryPersistenceAvailable: true });
       } catch (error) {

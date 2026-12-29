@@ -4,7 +4,7 @@ Princípios de confiabilidade, lealdade, execução verificada e custo zero por 
 
 Modelo organizacional, departamentos de IA e arquitetura de memória contínua: [`docs/OPERATING-MODEL-AND-MEMORY.md`](docs/OPERATING-MODEL-AND-MEMORY.md).
 
-Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloudflare Workers e memória local no dispositivo.
+Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloudflare Workers e memória local no dispositivo. O Worker usa GPT-OSS 120B como modelo principal, GLM 4.7 Flash como fallback e Gemma 4 26B como revisor especializado; o fluxo multi-modelo pode fazer até três inferências em tarefas especializadas.
 
 ## Recursos implementados
 - Painel HUD futurista com identidade visual original e estados visuais do núcleo.
@@ -17,8 +17,8 @@ Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloud
 - Voz automática opcional para respostas finais, sem narrar mensagens provisórias de processamento.
 - Núcleo visual com estados distintos de escuta, processamento e fala.
 - PWA com cache offline básico.
-- Timeout de 30 segundos e bloqueio de envios simultâneos na interface.
-- Testes automatizados para autenticação, CORS, validação, memória e falhas do Worker.
+- Timeout de 90 segundos para requisições de conversa e bloqueio de envios simultâneos na interface.
+- Testes automatizados para autenticação, CORS, validação, memória e falhas do Worker; a suíte passou no commit `149bc79386b9f0ac66da2a304afe18c797449b21`.
 
 ## Segurança e limitações
 - A memória fica no armazenamento local deste navegador; inclui fatos e notas que você escolhe registrar, não sincroniza entre dispositivos e pode ser apagada ao limpar os dados do site. Evite guardar senhas, dados financeiros ou informações altamente sensíveis.

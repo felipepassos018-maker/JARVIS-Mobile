@@ -573,3 +573,30 @@ test("D1 profile memory rejects oversized notes and unauthenticated access", asy
   const invalid = await worker.fetch(req("/memory/profile", { method: "POST", body: { facts: {}, notes: [{ text: "x".repeat(2001) }] } }), { ...env, DB });
   assert.equal(invalid.status, 400);
 });
+
+
+test("D1 conversation index returns bounded paginated conversation summaries", async () => {
+  let sql = "", args = [];
+  const DB = { prepare(query) { sql = query; return { bind(...values) { args = values; return { all: async () => ({ results: [{ id: "c1", title: "Projeto", message_count: 4 }] }) }; } }; } };
+  const r = await worker.fetch(new Request("https://jarvis.test/memory/conversations?limit=80&offset=2", { headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(d.limit, 50);
+  assert.equal(d.offset, 2);
+  assert.equal(d.conversations[0].message_count, 4);
+  assert.equal(d.hasMore, false);
+  assert.match(sql, /LEFT JOIN jarvis_messages/);
+  assert.deepEqual(args, [50, 2]);
+});
+
+test("D1 conversation index rejects malformed pagination before querying", async () => {
+  const DB = { prepare() { throw new Error("database must not be queried"); } };
+  const r = await worker.fetch(new Request("https://jarvis.test/memory/conversations?limit=abc", { headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
+  assert.equal(r.status, 400);
+});
+
+test("D1 conversation index requires authentication", async () => {
+  const DB = { prepare() { throw new Error("database must not be queried"); } };
+  const r = await worker.fetch(new Request("https://jarvis.test/memory/conversations"), { ...env, DB });
+  assert.equal(r.status, 401);
+});

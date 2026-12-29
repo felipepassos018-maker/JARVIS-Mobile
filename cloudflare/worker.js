@@ -87,13 +87,15 @@ export default {
 
     if (url.pathname === "/health" && request.method === "GET") {
       let memoryReady = false;
+      let profileMemoryReady = false;
       if (env.DB) {
         try {
           const schema = await env.DB.prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?)"
-          ).bind("jarvis_conversations", "jarvis_messages").all();
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?)"
+          ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory").all();
           const tables = new Set((schema.results || []).map(row => row.name));
           memoryReady = tables.has("jarvis_conversations") && tables.has("jarvis_messages");
+          var profileMemoryReady = tables.has("jarvis_profile_memory");
         } catch (error) {
           console.error("JARVIS D1 readiness probe failed:", String(error?.message || error).slice(0, 180));
         }
@@ -110,6 +112,7 @@ export default {
         multiModelReviewAvailable: Boolean(env.AI),
         d1BindingConfigured: Boolean(env.DB),
         persistentMemoryConfigured: memoryReady,
+        profileMemoryConfigured: profileMemoryReady,
         memoryPersistenceAvailable: memoryReady,
         memoryProvider: memoryReady ? "cloudflare-d1" : "local-browser-only",
         memoryPersistenceStatus: memoryReady ? "owner-conversation-api-ready" : env.DB ? "d1-schema-unavailable" : "d1-not-configured"

@@ -62,8 +62,8 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v21/);
-  assert.ok(html.includes("RELEASE 1.8"));
+  assert.match(serviceWorker, /jarvis-mobile-v22/);
+  assert.ok(html.includes("RELEASE 1.9"));
   assert.match(html, /O que você lembra/);
 });
 
@@ -118,8 +118,8 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /autoVoiceBeforeImmersive=autoVoice/);
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
-  assert.ok(html.includes("RELEASE 1.8"));
-  assert.match(serviceWorker, /jarvis-mobile-v21/);
+  assert.ok(html.includes("RELEASE 1.9"));
+  assert.match(serviceWorker, /jarvis-mobile-v22/);
 });
 
 
@@ -144,7 +144,7 @@ test("Income Studio exists and is linked from the main PWA", async () => {
   assert.match(income, /id="exportData"/);
   assert.match(income, /localStorage/);
   assert.match(income, /Venda concluída/);
-  const scripts = [...income.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)].map(m => m[1]);
+  const scripts = [...income.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
   assert.equal(scripts.length, 1);
   assert.doesNotThrow(() => new Function(scripts[0]));
 });

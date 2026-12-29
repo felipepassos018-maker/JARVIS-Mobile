@@ -36,7 +36,7 @@ test("JARVIS keeps the access key only for the current browser tab session", () 
 });
 
 test("voice session exit clears capture timers, stops tracks, and handles backgrounding", () => {
-  assert.match(html, /function endVoiceSession\(\)/);
+  assert.match(html, /function endVoiceSession\(/);
   assert.match(html, /clearTimeout\(recognitionRestartTimer\)/);
   assert.match(html, /clearTimeout\(recordingTimeout\)/);
   assert.match(html, /stopMicrophoneStream\(\)/);

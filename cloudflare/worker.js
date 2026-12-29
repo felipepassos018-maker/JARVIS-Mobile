@@ -32,9 +32,9 @@ function redactForReview(value) {
 }
 
 function isEngineeringTask(value) {
-  return /\b(código|codigo|programa|programar|bug|bugs|erro|erros|teste|testes|arquitetura|segurança|seguranca|implementa(?:r|ção|cao)|worker|github|deploy|script|refator|api|endpoint|integração|integracao|repositório|repositorio|javascript|html|css|json)\b/i.test(value);
+  const normalized = String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return /(codigo|programa|programar|bug|bugs|erro|arquitetura|seguranca|implementa|worker|github|deploy|script|refator|api|endpoint|integracao|repositorio|javascript|html|css|json)/.test(normalized);
 }
-
 function json(data, status = 200, origin = APP_ORIGIN) {
   return new Response(JSON.stringify(data), {
     status,

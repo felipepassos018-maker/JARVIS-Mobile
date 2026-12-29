@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
-const worker = (await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"))).default;
+const worker = (await import(new URL("../cloudflare/worker.js", import.meta.url))).default;
+const { runAgentCycle } = await import(new URL("../cloudflare/agent-runtime.js", import.meta.url));
 const secret = "test-only-secret";
 const env = { JARVIS_ACCESS_KEY: secret, AI: { run: async () => ({ response: "Resposta de teste." }) } };
 const req = (path, {method="GET",body,headers={}}={}) => new Request("https://jarvis.test"+path,{method,headers:{...(body===undefined?{}:{"Content-Type":"application/json","Authorization":"Bearer "+secret}),...headers},body:body===undefined?undefined:typeof body==="string"?body:JSON.stringify(body)});
@@ -854,4 +855,151 @@ test("Deepgram Nova-3 transcription uses US regional endpoint and zero-retention
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("agent task API requires owner authentication", async () => {
+  const r = await worker.fetch(new Request("https://jarvis.test/agents/tasks", { method: "GET" }), env);
+  assert.equal(r.status, 401);
+});
+
+test("agent task API validates and encrypts queued tasks", async () => {
+  let inserted = false;
+  const DB = { prepare(sql) { return { bind(...values) { return { run: async () => { if (sql.startsWith("INSERT INTO jarvis_agent_tasks")) { inserted = true; assert.match(values[1], /^jenc:v1:/); assert.match(values[2], /^jenc:v1:/); } return { success: true }; }, first: async () => null, all: async () => ({ results: [] }) }; } }; } };
+  const r = await worker.fetch(req("/agents/tasks", { method: "POST", body: { title: "Revisar arquitetura", prompt: "Avalie os riscos e proponha melhorias seguras." } }), { ...env, DB });
+  const d = await r.json();
+  assert.equal(r.status, 202);
+  assert.equal(d.accepted, true);
+  assert.equal(d.task.status, "queued");
+  assert.equal(d.task.taskClass, "engineering");
+  assert.equal(inserted, true);
+});
+
+test("agent task API rejects oversized or empty task descriptions", async () => {
+  const DB = { prepare() { return { bind() { return { run: async () => ({ success: true }) }; } }; } };
+  const empty = await worker.fetch(req("/agents/tasks", { method: "POST", body: { title: "", prompt: "" } }), { ...env, DB });
+  const huge = await worker.fetch(req("/agents/tasks", { method: "POST", body: { title: "Análise", prompt: "x".repeat(5001) } }), { ...env, DB });
+  assert.equal(empty.status, 400);
+  assert.equal(huge.status, 400);
+});
+
+test("five-minute scheduler records idle heartbeats without spending model calls or changing completion time", async () => {
+  const calls = [];
+  const queries = [];
+  const DB = { prepare(sql) { queries.push(sql); return { bind() { return { run: async () => ({ success: true }), first: async () => null }; } }; } };
+  const e = { ...env, DB, AI: { run: async (...args) => { calls.push(args); return { response: "unexpected" }; } } };
+  let pending;
+  await worker.scheduled({}, e, { waitUntil(promise) { pending = promise; } });
+  assert.ok(pending);
+  await pending;
+  assert.equal(calls.length, 0);
+  const heartbeat = queries.find(sql => sql.includes("INSERT INTO jarvis_agent_runtime"));
+  assert.ok(heartbeat);
+  assert.match(heartbeat, /last_completed_at, last_status/);
+  assert.doesNotMatch(heartbeat, /last_completed_at = excluded\.last_completed_at/);
+});
+
+test("agent runtime migration and five-minute Cron Trigger are present", async () => {
+  const config = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+  assert.deepEqual(config.triggers.crons, ["*/5 * * * *"]);
+  const sql = await readFile(new URL("../migrations/0004_agent_runtime.sql", import.meta.url), "utf8");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_agent_tasks/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_agent_runtime/);
+  assert.match(sql, /attempts >= 0 AND attempts <= 3/);
+  assert.match(sql, /needs_approval/);
+  assert.match(sql, /lease_until/);
+});
+
+
+test("agent runtime executes one encrypted task, stores encrypted output, and records success", async () => {
+  const enc = async value => {
+    const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("JARVIS-D1-ARCHIVE-ENCRYPTION-V1:" + secret));
+    const key = await crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const bytes = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+    const b64 = bytes => Buffer.from(bytes).toString("base64");
+    return "jenc:v1:" + b64(iv) + ":" + b64(new Uint8Array(bytes));
+  };
+  const task = { id: "task-1", title: await enc("Revisão"), prompt: await enc("Analise riscos."), task_class: "engineering", attempts: 1 };
+  const writes = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { writes.push({ sql, args }); return { success: true }; },
+    first: async () => sql.includes("RETURNING id, title, prompt") ? task : null
+  }; } }; } };
+  const calls = [];
+  const result = await runAgentCycle({ ...env, DB, AI: { run: async (model, input) => { calls.push({ model, input }); return { response: "Plano seguro concluído." }; } } });
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.taskId, "task-1");
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].input.messages[1].content, /Analise riscos\./);
+  const completion = writes.find(entry => entry.sql.includes("SET status = 'succeeded'"));
+  assert.ok(completion, "task completion must be persisted");
+  assert.match(completion.args[0], /^jenc:v1:/, "result must be encrypted at rest");
+  assert.ok(writes.some(entry => entry.sql.includes("last_status = 'succeeded'")), "runtime heartbeat must record success");
+});
+
+
+
+test("agent runtime falls back to GLM when the primary model fails", async () => {
+  const enc = async value => {
+    const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("JARVIS-D1-ARCHIVE-ENCRYPTION-V1:" + secret));
+    const key = await crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const bytes = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+    const b64 = bytes => Buffer.from(bytes).toString("base64");
+    return "jenc:v1:" + b64(iv) + ":" + b64(new Uint8Array(bytes));
+  };
+  const task = { id: "fallback-task", title: await enc("Revisão"), prompt: await enc("Verifique a lógica."), task_class: "engineering", attempts: 1 };
+  const writes = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { writes.push({ sql, args }); return { success: true }; },
+    first: async () => sql.includes("RETURNING id, title, prompt") ? task : null
+  }; } }; } };
+  const models = [];
+  const result = await runAgentCycle({ ...env, DB, AI: { run: async model => {
+    models.push(model);
+    if (models.length === 1) throw new Error("primary unavailable");
+    return { response: "Resposta pelo modelo alternativo." };
+  } } });
+  assert.equal(result.status, "succeeded");
+  assert.deepEqual(models, ["@cf/openai/gpt-oss-120b", "@cf/zai-org/glm-4.7-flash"]);
+  const completion = writes.find(entry => entry.sql.includes("SET status = 'succeeded'"));
+  assert.equal(completion.args[1], "@cf/zai-org/glm-4.7-flash");
+});
+
+test("agent runtime requeues a failed task below the attempt limit without exposing provider errors", async () => {
+  const enc = async value => {
+    const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("JARVIS-D1-ARCHIVE-ENCRYPTION-V1:" + secret));
+    const key = await crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const bytes = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+    const b64 = bytes => Buffer.from(bytes).toString("base64");
+    return "jenc:v1:" + b64(iv) + ":" + b64(new Uint8Array(bytes));
+  };
+  const task = { id: "retry-task", title: await enc("Revisão"), prompt: await enc("Verifique."), task_class: "engineering", attempts: 1 };
+  const writes = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { writes.push({ sql, args }); return { success: true }; },
+    first: async () => sql.includes("RETURNING id, title, prompt") ? task : null
+  }; } }; } };
+  const result = await runAgentCycle({ ...env, DB, AI: { run: async () => { throw new Error("private provider detail"); } } });
+  assert.equal(result.status, "error");
+  const retry = writes.find(entry => entry.sql.includes("last_error = ? WHERE status = 'running' AND lease_until = ?"));
+  assert.ok(retry);
+  assert.equal(retry.args[0], 3);
+  assert.match(retry.args[2], /Falha ao executar tarefa/);
+  assert.doesNotMatch(retry.args[2], /private provider detail/);
+});
+
+test("agent runtime recovers expired leases and enforces the three-attempt ceiling", async () => {
+  const statements = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { statements.push({ sql, args }); return { success: true }; },
+    first: async () => null
+  }; } }; } };
+  const result = await runAgentCycle({ ...env, DB });
+  assert.equal(result.status, "idle");
+  const recovery = statements.find(entry => entry.sql.includes("lease_until < ?"));
+  assert.ok(recovery);
+  assert.match(recovery.sql, /attempts >= \?/);
+  assert.equal(recovery.args[0], 3);
 });

@@ -1,3 +1,4 @@
+import { runAgentCycle } from "./agent-runtime.js";
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
 const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
 const ALLOWED_ORIGINS = new Set([APP_ORIGIN, WORKER_ORIGIN]);
@@ -179,7 +180,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations"]);
+    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status"]);
     if (!apiPath.has(url.pathname) && !url.pathname.startsWith("/memory/") && env.ASSETS) {
       return withSecurityHeaders(await env.ASSETS.fetch(request));
     }
@@ -187,14 +188,16 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") {
       let memoryReady = false;
       let profileMemoryReady = false;
+      let agentRuntimeReady = false;
       if (env.DB) {
         try {
           const schema = await env.DB.prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?)"
-          ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory").all();
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?)"
+          ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory", "jarvis_agent_tasks", "jarvis_agent_runtime").all();
           const tables = new Set((schema.results || []).map(row => row.name));
           memoryReady = tables.has("jarvis_conversations") && tables.has("jarvis_messages");
           profileMemoryReady = tables.has("jarvis_profile_memory");
+          agentRuntimeReady = tables.has("jarvis_agent_tasks") && tables.has("jarvis_agent_runtime");
         } catch (error) {
           console.error("JARVIS D1 readiness probe failed:", String(error?.message || error).slice(0, 180));
         }
@@ -218,6 +221,8 @@ export default {
         d1BindingConfigured: Boolean(env.DB),
         persistentMemoryConfigured: memoryReady,
         profileMemoryConfigured: profileMemoryReady,
+        agentRuntimeConfigured: agentRuntimeReady,
+        agentCycleMinutes: 5,
         memoryPersistenceAvailable: memoryReady,
         memoryProvider: memoryReady ? "cloudflare-d1" : "local-browser-only",
         memoryPersistenceStatus: memoryReady ? "owner-conversation-api-ready" : env.DB ? "d1-schema-unavailable" : "d1-not-configured"
@@ -230,12 +235,14 @@ export default {
     const isConversationListRequest = url.pathname === "/memory/conversations";
     const isProfileMemoryRequest = url.pathname === "/memory/profile";
     const isArchiveMigrationRequest = url.pathname === "/memory/encrypt-legacy";
-    const validMethod = isConversationListRequest
+    const isAgentTasksRequest = url.pathname === "/agents/tasks";
+    const isAgentStatusRequest = url.pathname === "/agents/status";
+    const validMethod = isConversationListRequest || isAgentStatusRequest
       ? request.method === "GET"
-      : isMemoryRequest || isProfileMemoryRequest
+      : isAgentTasksRequest || isMemoryRequest || isProfileMemoryRequest
         ? ["GET", "POST"].includes(request.method)
         : request.method === "POST";
-    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest) || !validMethod) {
+    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 
@@ -253,6 +260,29 @@ export default {
     const legacyAuthorized = !accessModeConfigured && Boolean(env.JARVIS_ACCESS_KEY) && authorization === `Bearer ${env.JARVIS_ACCESS_KEY}`;
     if (!(accessAuthorized || legacyAuthorized)) {
       return json({ error: "Acesso não autorizado. Entre pela autenticação protegida do J.A.R.V.I.S." }, 401);
+    }
+
+    if (isAgentStatusRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "Runtime de agentes indisponível: D1 não está conectado." }, 503);
+      try {
+        const row = await env.DB.prepare("SELECT last_tick_at, last_completed_at, last_status, last_task_id, last_error FROM jarvis_agent_runtime WHERE id = ?").bind("singleton").first();
+        return json({ runtimeConfigured: true, cycleMinutes: 5, status: row?.last_status || "waiting-for-first-cycle", lastTickAt: row?.last_tick_at || null, lastCompletedAt: row?.last_completed_at || null, lastTaskId: row?.last_task_id || null, lastError: row?.last_error || null, maxTasksPerCycle: 1, idleModelCalls: 0 });
+      } catch (error) {
+        console.error("JARVIS agent status failed:", String(error?.message || error).slice(0, 160));
+        return json({ error: "Runtime de agentes ainda não foi inicializado." }, 503);
+      }
+    }
+
+    if (isAgentTasksRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "Fila de agentes indisponível: D1 não está conectado." }, 503);
+      try {
+        const result = await env.DB.prepare("SELECT id, title, task_class, status, attempts, model, result, created_at, updated_at, completed_at, last_error FROM jarvis_agent_tasks ORDER BY created_at DESC LIMIT 20").all();
+        const tasks = await Promise.all((result.results || []).map(async task => ({ ...task, title: (await decryptArchiveValue(task.title, env)).value, result: task.result ? (await decryptArchiveValue(task.result, env)).value : null })));
+        return json({ tasks, count: tasks.length, limit: 20 });
+      } catch (error) {
+        console.error("JARVIS agent task listing failed:", String(error?.message || error).slice(0, 160));
+        return json({ error: "Não foi possível consultar a fila de agentes." }, 503);
+      }
     }
 
     if (isArchiveMigrationRequest && request.method === "POST") {
@@ -441,6 +471,29 @@ export default {
       return json({ error: "Envie um JSON válido." }, 400);
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "O corpo da requisição deve ser um objeto JSON." }, 400);
+
+    if (isAgentTasksRequest && request.method === "POST") {
+      if (!env.DB) return json({ error: "Fila de agentes indisponível: D1 não está conectado." }, 503);
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+      if (!title || title.length > 120 || !prompt || prompt.length > 5000) return json({ error: "Informe título (1–120 caracteres) e tarefa (1–5.000 caracteres)." }, 400);
+      const idempotencyKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
+      if (idempotencyKey && !/^[a-zA-Z0-9._:-]{8,100}$/.test(idempotencyKey)) return json({ error: "Chave de idempotência inválida." }, 400);
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      const taskClass = classifyTask(title + " " + prompt);
+      try {
+        const [encryptedTitle, encryptedPrompt] = await Promise.all([encryptArchiveValue(title, env), encryptArchiveValue(prompt, env)]);
+        await env.DB.prepare("INSERT INTO jarvis_agent_tasks (id, title, prompt, task_class, status, attempts, idempotency_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)").bind(id, encryptedTitle, encryptedPrompt, taskClass, "queued", idempotencyKey || null, now, now).run();
+        return json({ accepted: true, task: { id, title, taskClass, status: "queued", createdAt: now }, execution: "next-five-minute-cycle" }, 202);
+      } catch (error) {
+        if (idempotencyKey) {
+          try { const existing = await env.DB.prepare("SELECT id, status, created_at FROM jarvis_agent_tasks WHERE idempotency_key = ?").bind(idempotencyKey).first(); if (existing) return json({ accepted: true, duplicate: true, task: existing }, 200); } catch {}
+        }
+        console.error("JARVIS agent task enqueue failed:", String(error?.message || error).slice(0, 160));
+        return json({ error: "Não foi possível adicionar a tarefa à fila." }, 503);
+      }
+    }
 
     if (isProfileMemoryRequest) {
       if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);
@@ -746,5 +799,8 @@ export default {
       console.error("JARVIS Workers AI request failed:", String(error?.message || error).slice(0, 300));
       return json({ error: "Falha ao consultar o modelo de IA. Tente novamente em instantes." }, 502);
     }
+  },
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runAgentCycle(env));
   }
 };

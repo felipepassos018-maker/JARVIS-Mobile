@@ -457,7 +457,7 @@ test("D1 memory endpoint returns an empty archive for a new conversation", async
   assert.equal(d.memoryPersistenceAvailable, true);
   assert.equal(d.conversation, null);
   assert.deepEqual(d.messages, []);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
 });
 
 test("D1 memory sync validates messages and batches an owner-scoped archive", async () => {

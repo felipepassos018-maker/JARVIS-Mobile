@@ -50,7 +50,7 @@ CREATE INDEX IF NOT EXISTS idx_messages_user_created ON messages(user_id, create
 CREATE TABLE IF NOT EXISTS memories (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  project_id TEXT,
+  project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
   memory_type TEXT NOT NULL CHECK (memory_type IN ('fact','preference','goal','decision','summary','temporary','inference')),
   content TEXT NOT NULL,
   provenance_json TEXT NOT NULL DEFAULT '{}',
@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS tasks (
   conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL,
   title TEXT NOT NULL,
   state TEXT NOT NULL CHECK (state IN ('queued','running','needs_approval','succeeded','failed','verified')),
-  assigned_role_id TEXT,
+  assigned_role_id TEXT REFERENCES role_appointments(id) ON DELETE SET NULL,
   input_json TEXT NOT NULL DEFAULT '{}',
   output_json TEXT NOT NULL DEFAULT '{}',
   evidence_json TEXT NOT NULL DEFAULT '[]',

@@ -882,6 +882,26 @@ test("agent task API rejects oversized or empty task descriptions", async () => 
   assert.equal(huge.status, 400);
 });
 
+
+test("agent runtime status advertises the deployed three-task concurrency limit", async () => {
+  const DB = { prepare(sql) { return { bind() { return { first: async () => ({ last_tick_at: "2026-12-29T17:00:00.000Z", last_status: "idle" }) }; } }; } };
+  const r = await worker.fetch(req("/agents/status", { headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
+  const data = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(data.maxTasksPerCycle, 3);
+  assert.equal(data.cycleMinutes, 5);
+});
+
+test("mission control page is linked from the home screen and uses protected task APIs", async () => {
+  const page = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
+  const home = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(home, /href="\.\/agents\.html"/);
+  assert.match(page, /\/agents\/status/);
+  assert.match(page, /\/agents\/tasks/);
+  assert.match(page, /credentials:'same-origin'/);
+  assert.match(page, /Adicionar à fila segura/);
+});
+
 test("five-minute scheduler records idle heartbeats without spending model calls or changing completion time", async () => {
   const calls = [];
   const queries = [];

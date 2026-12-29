@@ -986,8 +986,8 @@ test("agent runtime requeues a failed task below the attempt limit without expos
   const retry = writes.find(entry => entry.sql.includes("SET status = CASE WHEN attempts >= ?"));
   assert.ok(retry);
   assert.equal(retry.args[0], 3);
-  assert.match(retry.args[3], /Falha ao executar tarefa/);
-  assert.doesNotMatch(retry.args[3], /private provider detail/);
+  assert.match(retry.args[2], /Falha ao executar tarefa/);
+  assert.doesNotMatch(retry.args[2], /private provider detail/);
 });
 
 test("agent runtime recovers expired leases and enforces the three-attempt ceiling", async () => {

@@ -79,7 +79,7 @@ Nenhuma fase deve ativar cobrança, plano pago, cartão ou recarga automática. 
 - **Autoridade única:** o J.A.R.V.I.S. Core permanece como único responsável pela resposta final ao usuário, pela identidade, pelas políticas e pela decisão de aceitar ou rejeitar recomendações internas.
 - Modelo principal e sintetizador: `@cf/zai-org/glm-4.7-flash`.
 - Especialista de auditoria: `@cf/google/gemma-4-26b-a4b-it`, via o mesmo binding `env.AI`, sem nova chave de provedor.
-- Para tarefas técnicas, o fluxo atual é: J.A.R.V.I.S. gera um rascunho → especialista audita → J.A.R.V.I.S. avalia a auditoria e produz a resposta final. Conversas comuns continuam usando uma inferência.
+- Para tarefas classificadas como engenharia, pesquisa, planejamento ou escrita, o fluxo é: J.A.R.V.I.S. gera um rascunho → perfil especialista selecionado audita → J.A.R.V.I.S. avalia a auditoria e produz a resposta final. Conversas comuns continuam usando uma inferência.
 - O especialista recebe somente o pedido técnico mais recente e o rascunho, sem o pacote de memórias pessoais. Padrões comuns de credenciais são redigidos antes do envio.
 - Se a auditoria ou a síntese falhar, o J.A.R.V.I.S. preserva a resposta principal e registra o estado de degradação; não transfere autoridade ao especialista.
 - As inferências compartilham a cota do Workers AI; auditoria e síntese adicionam consumo. A cota não é ilimitada e deve ser monitorada.
@@ -88,7 +88,7 @@ Nenhuma fase deve ativar cobrança, plano pago, cartão ou recarga automática. 
 ### Núcleo de inteligência — seleção orientada por capacidade e custo (29/12/2026)
 - Núcleo principal proposto no código: `@cf/openai/gpt-oss-120b`, modelo de pesos abertos hospedado pela Cloudflare, com foco em raciocínio de alta capacidade e suporte a function calling.
 - Fallback rápido: `@cf/zai-org/glm-4.7-flash`. O núcleo tenta o modelo principal primeiro e usa o fallback se a primeira inferência falhar; o resultado identifica qual modelo respondeu.
-- Especialista de auditoria: `@cf/google/gemma-4-26b-a4b-it`, chamado apenas para engenharia.
+- Especialista de auditoria: `@cf/google/gemma-4-26b-a4b-it`, com perfis selecionados por tarefa: auditor técnico (engenharia), auditor de evidências (pesquisa), auditor estratégico (planejamento) e editor crítico (escrita). Esses perfis são papéis do mesmo modelo especialista, não quatro modelos independentes.
 - A escolha prioriza o maior modelo de raciocínio listado sem exigência explícita de método de pagamento na documentação consultada. Isso não significa capacidade ilimitada nem prova que seja o melhor modelo absoluto em todos os benchmarks.
 - A Cloudflare documenta uma alocação gratuita total de 10.000 Neurons por dia para Workers AI. Os modelos GLM-5.3 e DeepSeek V4.1 Flash constam como exigindo plano pago ou créditos pré-pagos; portanto, ficam fora da configuração padrão gratuita. O uso deve respeitar cotas e monitoramento.
 - Antes de promover outro modelo, executar avaliações comparativas com tarefas reais em português, código, planejamento, factualidade, latência e custo. Não trocar apenas por tamanho ou marketing do fornecedor.

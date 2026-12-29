@@ -27,12 +27,12 @@ function extractModelText(result) {
 
 function redactForReview(value) {
   return String(value || "")
-    .replace(/(Bearer\\s+)[A-Za-z0-9._~+/-]+/gi, "$1[REDACTED]")
-    .replace(/((?:api[_-]?key|access[_-]?key|secret|token)\\s*[:=]\\s*)["']?[^\\s"',;]+/gi, "$1[REDACTED]");
+    .replace(/(Bearer\s+)[A-Za-z0-9._~+/-]+/gi, "$1[REDACTED]")
+    .replace(/((?:api[_-]?key|access[_-]?key|secret|token)\s*[:=]\s*)["']?[^\s"',;]+/gi, "$1[REDACTED]");
 }
 
 function isEngineeringTask(value) {
-  return /\\b(código|codigo|programa|programar|bug|bugs|erro|erros|teste|testes|arquitetura|segurança|seguranca|implementa(?:r|ção|cao)|worker|github|deploy|script|refator|api|endpoint|integração|integracao|repositório|repositorio|javascript|html|css|json)\\b/i.test(value);
+  return /\b(código|codigo|programa|programar|bug|bugs|erro|erros|teste|testes|arquitetura|segurança|seguranca|implementa(?:r|ção|cao)|worker|github|deploy|script|refator|api|endpoint|integração|integracao|repositório|repositorio|javascript|html|css|json)\b/i.test(value);
 }
 
 function json(data, status = 200, origin = APP_ORIGIN) {
@@ -251,8 +251,8 @@ export default {
       let reviewStatus = "not-needed";
       if (isEngineeringTask(latestUserMessage) && latestUserMessage.length <= 12000) {
         try {
-          const reviewInput = "Solicitação técnica:\\n" + redactForReview(latestUserMessage).slice(0, 12000) +
-            "\\n\\nResposta preliminar para revisar: \\n" + redactForReview(answer).slice(0, 12000);
+          const reviewInput = "Solicitação técnica:\n" + redactForReview(latestUserMessage).slice(0, 12000) +
+            "\n\nResposta preliminar para revisar: \n" + redactForReview(answer).slice(0, 12000);
           const reviewResult = await env.AI.run(REVIEW_MODEL, {
             messages: [
               {
@@ -267,7 +267,7 @@ export default {
           });
           const review = extractModelText(reviewResult);
           if (review) {
-            finalAnswer += "\\n\\n**Revisão técnica independente (Gemma 4):**\\n" + review;
+            finalAnswer += "\n\n**Revisão técnica independente (Gemma 4):**\n" + review;
             reviewStatus = "completed";
           } else {
             reviewStatus = "empty-response";

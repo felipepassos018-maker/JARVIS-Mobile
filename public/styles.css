@@ -204,3 +204,20 @@ body:before{opacity:.24;background-image:linear-gradient(90deg,transparent 49.95
 .shell.chat-open>.hero,.shell.chat-open>.stats,.shell.chat-open>.telemetry,.shell.chat-open>a{display:none}
 #soundToggle{display:none!important}#accessKey{margin-top:10px}.voice-session .main-tabs{opacity:0;pointer-events:none}
 @media(max-width:700px){.main-tabs{margin:0 0 3px}.main-tabs button{flex:1;max-width:180px}.shell.chat-open>.panel{width:100%}}
+
+
+/* Voice UX hardening: head-only hologram, cinematic captions, one primary control. */
+#avatar3d{display:none!important}
+.holo-face .face-fill{fill:transparent!important}
+#mic,#speak,#autoVoice,#voiceTalk{display:none!important}
+.voice-transcript{display:none}
+.voice-session .hero #voiceTranscript{display:flex;position:absolute;z-index:8;left:50%;bottom:calc(env(safe-area-inset-bottom) + 68px);transform:translateX(-50%);width:min(92vw,650px);max-height:27vh;overflow:auto;flex-direction:column;gap:9px;padding:11px 13px;border:1px solid #8cecff35;border-radius:16px;background:linear-gradient(145deg,#06111df0,#071b2bf0);box-shadow:0 12px 42px #0008;backdrop-filter:blur(16px);text-align:left;scrollbar-width:thin}
+.voice-session .voice-transcript-empty{padding:8px;color:#82a6b9;text-align:center;font-size:11px}
+.voice-session .voice-line{width:min(90%,680px);padding:10px 14px;border-radius:14px 14px 14px 4px;background:linear-gradient(135deg,#0b293bef,#081a2bef);border:1px solid #7deaff35;border-left:3px solid #75e7f8;box-shadow:0 8px 28px #0006}
+.voice-session .voice-line-user{align-self:flex-end;border-left:1px solid #83b9ff55;border-right:3px solid #91bfff;border-radius:14px 14px 4px 14px;background:linear-gradient(135deg,#122d4bef,#10223bef)}
+.voice-session .voice-line-label{display:block;margin-bottom:4px;color:#8cecff;font-size:9px;letter-spacing:1.8px;font-weight:700}
+.voice-session .voice-line-user .voice-line-label{color:#a9caff;text-align:right}
+.voice-session .voice-line p{margin:0;color:#edf8ff;font-size:clamp(12px,2.5vw,14px);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.voice-session .voice-line-jarvis p{font-family:"Avenir Next",ui-rounded,-apple-system,sans-serif;color:#f0fcff}
+.voice-session .voice-line-user p{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#e4efff;font-weight:550}
+@media(max-width:700px){.voice-session .hero #voiceTranscript{bottom:calc(env(safe-area-inset-bottom) + 62px);max-height:28vh;width:calc(100vw - 28px);padding:9px 10px}.voice-session .voice-line{width:94%;padding:9px 11px}.voice-session .voice-line p{font-size:12px}}

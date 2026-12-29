@@ -548,6 +548,24 @@ test("D1 profile memory validates and saves facts and notes for the single owner
   assert.deepEqual(JSON.parse(saved.args[2]), payload.notes);
 });
 
+
+test("D1 profile memory rejects incomplete snapshots before touching stored data", async () => {
+  const DB = { prepare() { throw new Error("database must not be touched for malformed snapshots"); } };
+  const missingFacts = await worker.fetch(req("/memory/profile", { method: "POST", body: { notes: [] } }), { ...env, DB });
+  const missingNotes = await worker.fetch(req("/memory/profile", { method: "POST", body: { facts: {} } }), { ...env, DB });
+  const invalidFacts = await worker.fetch(req("/memory/profile", { method: "POST", body: { facts: [], notes: [] } }), { ...env, DB });
+  assert.equal(missingFacts.status, 400);
+  assert.equal(missingNotes.status, 400);
+  assert.equal(invalidFacts.status, 400);
+});
+
+test("D1 profile memory rejects excessive fact keys without truncating or writing", async () => {
+  const DB = { prepare() { throw new Error("database must not be touched for excessive snapshots"); } };
+  const facts = Object.fromEntries(Array.from({ length: 21 }, (_, index) => ["fact_" + index, "value"]));
+  const r = await worker.fetch(req("/memory/profile", { method: "POST", body: { facts, notes: [] } }), { ...env, DB });
+  assert.equal(r.status, 400);
+});
+
 test("D1 profile memory rejects oversized notes and unauthenticated access", async () => {
   const DB = { prepare() { throw new Error("must not run"); } };
   const unauth = await worker.fetch(new Request("https://jarvis.test/memory/profile"), { ...env, DB });

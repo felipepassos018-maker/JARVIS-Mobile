@@ -6,7 +6,8 @@
 - The hosted build uses same-origin API requests and hides the legacy bearer-key field.
 - The Worker validates Cloudflare Access JWT signatures, issuer, audience, expiry, and subject when Access mode is configured. In this mode, an invalid/missing Access JWT is rejected and the legacy bearer key is **not** accepted as a fallback.
 - Until Access is configured, the existing GitHub Pages app and bearer-key flow remain available as a compatibility path.
-- D1 conversation titles, message bodies, profile facts, and notes are encrypted with AES-256-GCM before new writes. Existing plaintext rows are migrated lazily when they are read.
+- D1 conversation titles, message bodies, profile facts, and notes are encrypted with AES-256-GCM before new writes. The authenticated `/memory/encrypt-legacy` endpoint migrates older plaintext rows in bounded batches; the app starts this migration automatically after owner authentication.
+- The hosted document loads its application logic and stylesheet from same-origin static assets. The Worker applies a restrictive Content Security Policy that disallows inline scripts; the existing inline style attributes remain allowed for the current visual layout.
 - The archive encryption key is derived from the server-side `JARVIS_ACCESS_KEY`. Do not rotate that secret without first planning a data-key migration; old encrypted records would otherwise become unreadable.
 - Static app responses receive security headers.
 - Deepgram Nova-3 transcription and Flux TTS routes are implemented. The Flux voice selected is `flux-renato-pt`.
@@ -22,11 +23,11 @@
    - `CF_ACCESS_AUD`: the application's audience tag.
 6. Redeploy the Worker after setting the variables. The Access policy must cover the Worker itself, not just one URL, so its `workers.dev` host and future routes remain protected.
 
-After this is active, open:
+After the Access application and its two Worker variables are configured, open:
 
 `https://jarvis-core-api.felipepassos018.workers.dev/`
 
-The Cloudflare sign-in happens before the app loads. The app no longer asks for the technical bearer key. Requests are authenticated using the signed Access assertion added by Cloudflare at the edge.
+The Cloudflare sign-in happens before the app loads. The app no longer asks for the technical bearer key. Requests are authenticated using the signed Access assertion added by Cloudflare at the edge. The GitHub Pages URL remains the compatibility build until this setup is complete; then use the Worker URL as the primary app.
 
 ## One-time Deepgram setup
 

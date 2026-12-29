@@ -176,14 +176,14 @@ test("release 2.0 renders a reactive neural core for listening, thinking, and sp
 
 
 test("voice session keeps listening during neural playback and supports barge-in", () => {
-  assert.match(html, /function interruptSpeechForBargeIn\\(\\)/);
-  assert.match(html, /if\\(!voiceSessionActive\\|\\|requestBusy\\)return/);
-  assert.match(html, /if\\(core\\.classList\\.contains\\('speaking'\\)\\)interruptSpeechForBargeIn\\(\\)/);
-  assert.match(html, /if\\(voiceSessionActive&&!requestBusy\\)scheduleVoiceCapture\\(500\\)/);
+  assert.match(html, /function interruptSpeechForBargeIn\(\)/);
+  assert.match(html, /if\\(!voiceSessionActive\|\|requestBusy\\)return/);
+  assert.match(html, /if\\(core\.classList\.contains\\('speaking'\)\)interruptSpeechForBargeIn\\(\\)/);
+  assert.match(html, /if\\(voiceSessionActive&&!requestBusy\\)scheduleVoiceCapture\(500\)/);
 });
 
 test("authentication errors distinguish an unconfigured session from an unavailable AI core", () => {
   assert.match(html, /esta sessão do aplicativo ainda não foi autenticada/);
   assert.match(html, /Chave da sessão recusada/);
-  assert.match(html, /document\\.querySelector\\('\\.secure-settings'\\)\\.open=true/);
+  assert.match(html, /document\.querySelector\('\.secure-settings'\)\.open=true/);
 });

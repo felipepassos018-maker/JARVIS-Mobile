@@ -39,7 +39,7 @@ export async function runAgentCycle(env) {
     await env.DB.prepare("UPDATE jarvis_agent_runtime SET last_tick_at = ?, last_completed_at = ?, last_status = 'succeeded', last_task_id = ?, last_error = NULL WHERE id = 'singleton'").bind(completedAt, completedAt, task.id).run();
     return { status: "succeeded", taskId: task.id };
   } catch (error) {
-    const safeError = String(error?.message || error).slice(0, 160).replace(/[\r\n]/g, " ");
+    const safeError = "Falha ao executar tarefa; verifique os logs protegidos do Worker.";
     console.error("JARVIS agent cycle failed:", safeError);
     try {
       await env.DB.prepare("UPDATE jarvis_agent_tasks SET status = CASE WHEN attempts >= ? THEN 'failed' ELSE 'queued' END, lease_until = NULL, updated_at = ?, last_error = ? WHERE status = 'running' AND lease_until = ?").bind(MAX_ATTEMPTS, new Date().toISOString(), safeError, leaseUntil).run();

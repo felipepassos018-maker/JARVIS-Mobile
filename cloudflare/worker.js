@@ -128,11 +128,18 @@ export default {
 
     if (isMemoryRequest && request.method === "GET") {
       if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);
-      const conversationId = url.searchParams.get("conversationId") || "";
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
+      let conversationId = url.searchParams.get("conversationId") || "";
+      if (conversationId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
         return json({ error: "Identificador de conversa inválido." }, 400);
       }
       try {
+        if (!conversationId) {
+          const latest = await env.DB.prepare(
+            "SELECT id FROM jarvis_conversations ORDER BY updated_at DESC LIMIT 1"
+          ).first();
+          conversationId = latest?.id || "";
+        }
+        if (!conversationId) return json({ conversation: null, messages: [], memoryPersistenceAvailable: true });
         const conversation = await env.DB.prepare(
           "SELECT id, title, created_at, updated_at FROM jarvis_conversations WHERE id = ?"
         ).bind(conversationId).first();

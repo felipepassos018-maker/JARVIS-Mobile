@@ -62,7 +62,7 @@ Começar com um serviço enxuto de conteúdo para pequenos negócios locais. Exe
 
 
 ## Diretriz de confiabilidade e independência
-A implementação deve obedecer à [Constituição técnica do J.A.R.V.I.S.](CONSTITUTION-JARVIS.md). O roadmap abaixo foi ampliado para priorizar execução confiável e independência progressiva, sem habilitar serviços pagos por padrão.
+A implementação deve obedecer à [Constituição técnica do J.A.R.V.I.S.](CONSTITUTION-JARVIS.md), incluindo a cláusula de autoridade permanente do CEO fundador. O roadmap abaixo foi ampliado para priorizar execução confiável e independência progressiva, sem habilitar serviços pagos por padrão.
 
 ### Próximas fases técnicas
 - **Fase 5 — Contrato de tarefas:** definir estados explícitos (queued, running, needs_approval, succeeded, failed, verified), rastreio de cada etapa e confirmação por evidência.
@@ -77,7 +77,8 @@ Nenhuma fase deve ativar cobrança, plano pago, cartão ou recarga automática. 
 
 ### Fase 7A — Núcleo-chefe e especialista (implementação inicial)
 - **Autoridade única:** o J.A.R.V.I.S. Core permanece como único responsável pela resposta final ao usuário, pela identidade, pelas políticas e pela decisão de aceitar ou rejeitar recomendações internas.
-- Modelo principal e sintetizador: `@cf/zai-org/glm-4.7-flash`.
+- Modelo principal e sintetizador atualmente configurado no Worker: `@cf/openai/gpt-oss-120b`.
+- Fallback do núcleo: `@cf/zai-org/glm-4.7-flash`, acionado quando o modelo principal falha.
 - Especialista de auditoria: `@cf/google/gemma-4-26b-a4b-it`, via o mesmo binding `env.AI`, sem nova chave de provedor.
 - Para tarefas classificadas como engenharia, pesquisa, planejamento ou escrita, o fluxo é: J.A.R.V.I.S. gera um rascunho → perfil especialista selecionado audita → J.A.R.V.I.S. avalia a auditoria e produz a resposta final. Conversas comuns continuam usando uma inferência.
 - O especialista recebe somente o pedido técnico mais recente e o rascunho, sem o pacote de memórias pessoais. Padrões comuns de credenciais são redigidos antes do envio.

@@ -43,7 +43,9 @@ test("browser keeps the private access key only in the current tab session", () 
 
 test("Worker enforces the configured origin and private bearer key", () => {
   assert.match(worker, /!ALLOWED_ORIGINS\.has\(origin\)/);
-  assert.match(worker, /authorization !== `Bearer \$\{env\.JARVIS_ACCESS_KEY\}`/);
+  assert.match(worker, /accessModeConfigured/);
+  assert.match(worker, /verifyCloudflareAccessJwt/);
+  assert.match(worker, /legacyAuthorized = !accessModeConfigured/);
 });
 
 

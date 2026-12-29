@@ -291,6 +291,7 @@ async function startRecorderCapture(){
  try{
   $('voiceHint').textContent='Solicitando permissão do microfone…';
   microphoneStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  if(voiceCaptureCancelled){microphoneStream.getTracks().forEach(track=>track.stop());microphoneStream=null;return}
   const mime=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'].find(type=>MediaRecorder.isTypeSupported?.(type));
   mediaRecorder=mime?new MediaRecorder(microphoneStream,{mimeType:mime}):new MediaRecorder(microphoneStream);
   const chunks=[];mediaRecorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};

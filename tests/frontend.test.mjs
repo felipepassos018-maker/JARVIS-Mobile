@@ -151,6 +151,6 @@ test("Income Studio exists and is linked from the main PWA", async () => {
 
 test("Income Studio is cached and release is versioned", () => {
   assert.match(serviceWorker, /jarvis-mobile-v22/);
-  assert.match(serviceWorker, /income-studio\\.html/);
+  assert.ok(serviceWorker.includes("income-studio.html"));
   assert.ok(html.includes("RELEASE 1.9"));
 });

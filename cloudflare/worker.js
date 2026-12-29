@@ -139,7 +139,14 @@ function json(data, status = 200, origin = APP_ORIGIN) {
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Vary": "Origin",
-      "Cache-Control": "no-store"
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "X-Frame-Options": "DENY",
+      "Permissions-Policy": "camera=(), geolocation=(), microphone=(self)",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
     }
   });
 }
@@ -159,7 +166,11 @@ export default {
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization",
           "Access-Control-Max-Age": "86400",
-          "Vary": "Origin"
+          "Vary": "Origin",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "no-referrer",
+          "X-Frame-Options": "DENY",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
         }
       });
     }
@@ -483,7 +494,7 @@ export default {
           headers.set("Vary", "Origin");
           headers.set("X-JARVIS-Voice", model);
           if (!headers.has("Content-Type")) headers.set("Content-Type", "audio/mpeg");
-          return new Response(response.body, { status: response.status, headers });
+          return withSecurityHeaders(new Response(response.body, { status: response.status, headers }));
         } catch (error) {
           console.error("JARVIS Flux TTS request failed:", String(error?.message || error).slice(0, 300));
           return json({ error: "Não foi possível conectar ao serviço de voz Flux." }, 502);
@@ -510,7 +521,7 @@ export default {
         headers.set("Vary", "Origin");
         headers.set("X-JARVIS-Voice", "aura-helios-en");
         if (!headers.has("Content-Type")) headers.set("Content-Type", "audio/mpeg");
-        return new Response(audio.body, { status: audio.status, headers });
+        return withSecurityHeaders(new Response(audio.body, { status: audio.status, headers }));
       } catch (error) {
         console.error("JARVIS voice preview failed:", String(error?.message || error).slice(0, 300));
         return json({ error: "Não foi possível gerar a prévia de voz britânica agora." }, 502);

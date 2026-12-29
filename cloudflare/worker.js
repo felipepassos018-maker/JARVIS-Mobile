@@ -315,7 +315,9 @@ export default {
           usage: result?.usage || result?.response?.usage || result?.result?.usage || null,
           outputCharacters: finalAnswer.length,
           reviewModel: reviewStatus === "not-needed" ? null : REVIEW_MODEL,
-          reviewStatus
+          reviewStatus,
+          synthesisStatus,
+          userFacingAuthority: "jarvis-core"
         }
       });
     } catch (error) {

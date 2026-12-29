@@ -49,6 +49,36 @@ function specialistForTask(taskClass) {
   };
   return roles[taskClass] || null;
 }
+const ARCHIVE_CIPHER_PREFIX = "jenc:v1:";
+const encoder = new TextEncoder();
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+function base64ToBytes(value) {
+  const binary = atob(value);
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+async function archiveCipherKey(env) {
+  if (!env.JARVIS_ACCESS_KEY) throw new Error("Archive encryption key unavailable");
+  const material = await crypto.subtle.digest("SHA-256", encoder.encode("JARVIS-D1-ARCHIVE-ENCRYPTION-V1:" + env.JARVIS_ACCESS_KEY));
+  return crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+}
+async function encryptArchiveValue(value, env) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await archiveCipherKey(env);
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(String(value)));
+  return ARCHIVE_CIPHER_PREFIX + bytesToBase64(iv) + ":" + bytesToBase64(new Uint8Array(encrypted));
+}
+async function decryptArchiveValue(value, env) {
+  if (typeof value !== "string" || !value.startsWith(ARCHIVE_CIPHER_PREFIX)) return { value, legacy: true };
+  const parts = value.slice(ARCHIVE_CIPHER_PREFIX.length).split(":");
+  if (parts.length !== 2) throw new Error("Invalid encrypted archive record");
+  const key = await archiveCipherKey(env);
+  const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToBytes(parts[0]) }, key, base64ToBytes(parts[1]));
+  return { value: new TextDecoder().decode(decrypted), legacy: false };
+}
 function json(data, status = 200, origin = APP_ORIGIN) {
   return new Response(JSON.stringify(data), {
     status,
@@ -160,7 +190,15 @@ export default {
           "SELECT c.id, c.title, c.created_at, c.updated_at, COUNT(m.id) AS message_count FROM jarvis_conversations c LEFT JOIN jarvis_messages m ON m.conversation_id = c.id GROUP BY c.id, c.title, c.created_at, c.updated_at ORDER BY c.updated_at DESC LIMIT ? OFFSET ?"
         ).bind(limit, offset).all();
         const rows = Array.isArray(result.results) ? result.results : [];
-        return json({ conversations: rows, limit, offset, hasMore: rows.length === limit, memoryPersistenceAvailable: true });
+        const conversations = await Promise.all(rows.map(async row => {
+          const title = await decryptArchiveValue(row.title, env);
+          if (title.legacy && typeof row.title === "string") {
+            const encryptedTitle = await encryptArchiveValue(row.title, env);
+            await env.DB.prepare("UPDATE jarvis_conversations SET title = ? WHERE id = ?").bind(encryptedTitle, row.id).run();
+          }
+          return { ...row, title: title.value };
+        }));
+        return json({ conversations, limit, offset, hasMore: rows.length === limit, memoryPersistenceAvailable: true, archiveEncryption: "AES-256-GCM" });
       } catch (error) {
         console.error("JARVIS D1 conversation index failed:", String(error?.message || error).slice(0, 200));
         return json({ error: "Não foi possível listar as conversas salvas." }, 503);
@@ -171,7 +209,14 @@ export default {
       if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);
       try {
         const row = await env.DB.prepare("SELECT facts_json, notes_json, updated_at FROM jarvis_profile_memory WHERE id = ?").bind("owner").first();
-        return json({ facts: row ? JSON.parse(row.facts_json) : {}, notes: row ? JSON.parse(row.notes_json) : [], updatedAt: row?.updated_at || null, memoryPersistenceAvailable: true });
+        if (!row) return json({ facts: {}, notes: [], updatedAt: null, memoryPersistenceAvailable: true, archiveEncryption: "AES-256-GCM" });
+        const facts = await decryptArchiveValue(row.facts_json, env);
+        const notes = await decryptArchiveValue(row.notes_json, env);
+        if (facts.legacy || notes.legacy) {
+          await env.DB.prepare("UPDATE jarvis_profile_memory SET facts_json = ?, notes_json = ? WHERE id = ?")
+            .bind(facts.legacy ? await encryptArchiveValue(facts.value, env) : row.facts_json, notes.legacy ? await encryptArchiveValue(notes.value, env) : row.notes_json, "owner").run();
+        }
+        return json({ facts: JSON.parse(facts.value), notes: JSON.parse(notes.value), updatedAt: row.updated_at, memoryPersistenceAvailable: true, archiveEncryption: "AES-256-GCM" });
       } catch (error) {
         console.error("JARVIS D1 profile memory read failed:", String(error?.message || error).slice(0, 200));
         return json({ error: "Não foi possível recuperar fatos e notas salvos." }, 503);
@@ -195,14 +240,29 @@ export default {
         const conversation = await env.DB.prepare(
           "SELECT id, title, created_at, updated_at FROM jarvis_conversations WHERE id = ?"
         ).bind(conversationId).first();
-        if (!conversation) return json({ conversation: null, messages: [], memoryPersistenceAvailable: true });
+        if (!conversation) return json({ conversation: null, messages: [], memoryPersistenceAvailable: true, archiveEncryption: "AES-256-GCM" });
+        const title = await decryptArchiveValue(conversation.title, env);
+        if (title.legacy && typeof conversation.title === "string") {
+          conversation.title = await encryptArchiveValue(conversation.title, env);
+          await env.DB.prepare("UPDATE jarvis_conversations SET title = ? WHERE id = ?").bind(conversation.title, conversationId).run();
+        }
         const result = await env.DB.prepare(
           "SELECT role, content, created_at FROM jarvis_messages WHERE conversation_id = ? ORDER BY sequence_no ASC"
         ).bind(conversationId).all();
+        const messages = await Promise.all((Array.isArray(result.results) ? result.results : []).map(async message => {
+          const content = await decryptArchiveValue(message.content, env);
+          if (content.legacy && typeof message.content === "string") {
+            const encryptedContent = await encryptArchiveValue(message.content, env);
+            await env.DB.prepare("UPDATE jarvis_messages SET content = ? WHERE conversation_id = ? AND role = ? AND created_at = ? AND content = ?")
+              .bind(encryptedContent, conversationId, message.role, message.created_at, message.content).run();
+          }
+          return { ...message, content: content.value };
+        }));
         return json({
-          conversation,
-          messages: Array.isArray(result.results) ? result.results : [],
-          memoryPersistenceAvailable: true
+          conversation: { ...conversation, title: title.value },
+          messages,
+          memoryPersistenceAvailable: true,
+          archiveEncryption: "AES-256-GCM"
         });
       } catch (error) {
         console.error("JARVIS D1 memory read failed:", String(error?.message || error).slice(0, 200));
@@ -287,8 +347,9 @@ export default {
       if (new TextEncoder().encode(factsJson + notesJson).byteLength > 24000) return json({ error: "A memória de fatos e notas excede 24 KB." }, 413);
       const now = new Date().toISOString();
       try {
-        await env.DB.prepare("INSERT INTO jarvis_profile_memory (id, facts_json, notes_json, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET facts_json = excluded.facts_json, notes_json = excluded.notes_json, updated_at = excluded.updated_at").bind("owner", factsJson, notesJson, now).run();
-        return json({ saved: true, factCount: Object.keys(safeFacts).length, noteCount: safeNotes.length, updatedAt: now, memoryPersistenceAvailable: true });
+        const [encryptedFacts, encryptedNotes] = await Promise.all([encryptArchiveValue(factsJson, env), encryptArchiveValue(notesJson, env)]);
+        await env.DB.prepare("INSERT INTO jarvis_profile_memory (id, facts_json, notes_json, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET facts_json = excluded.facts_json, notes_json = excluded.notes_json, updated_at = excluded.updated_at").bind("owner", encryptedFacts, encryptedNotes, now).run();
+        return json({ saved: true, factCount: Object.keys(safeFacts).length, noteCount: safeNotes.length, updatedAt: now, memoryPersistenceAvailable: true, archiveEncryption: "AES-256-GCM" });
       } catch (error) {
         console.error("JARVIS D1 profile memory write failed:", String(error?.message || error).slice(0, 200));
         return json({ error: "Não foi possível salvar fatos e notas no banco remoto." }, 503);
@@ -314,16 +375,17 @@ export default {
       const now = new Date().toISOString();
       const title = (messages.find(message => message.role === "user")?.content || "Nova conversa").slice(0, 80);
       try {
+        const encryptedTitle = await encryptArchiveValue(title, env);
         const statements = [
           env.DB.prepare(
             "INSERT INTO jarvis_conversations (id, title, created_at, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at, title = CASE WHEN jarvis_conversations.title = 'Nova conversa' THEN excluded.title ELSE jarvis_conversations.title END"
-          ).bind(conversationId, title, now, now),
+          ).bind(conversationId, encryptedTitle, now, now),
           env.DB.prepare("DELETE FROM jarvis_messages WHERE conversation_id = ?").bind(conversationId)
         ];
         messages.forEach((message, index) => {
           statements.push(env.DB.prepare(
             "INSERT INTO jarvis_messages (id, conversation_id, role, content, created_at, sequence_no) VALUES (?, ?, ?, ?, ?, ?)"
-          ).bind(conversationId + ":" + (index + 1), conversationId, message.role, message.content, now, index + 1));
+          ).bind(conversationId + ":" + (index + 1), conversationId, message.role, await encryptArchiveValue(message.content, env), now, index + 1));
         });
         await env.DB.batch(statements);
         return json({ saved: true, savedMessages: messages.length, memoryPersistenceAvailable: true });

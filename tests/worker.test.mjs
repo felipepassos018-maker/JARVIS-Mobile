@@ -479,7 +479,8 @@ test("D1 memory endpoint restores saved messages in sequence", async () => {
     prepare(sql) {
       return { bind(...args) {
         if (sql.includes("SELECT id, title")) return { first: async () => ({ id, title: "Conversa salva" }) };
-        if (sql.includes("SELECT role, content")) return { all: async () => ({ results: [{ role: "user", content: "Olá" }, { role: "assistant", content: "Olá! Estou aqui." }] }) };
+        if (sql.includes("SELECT role, content")) return { all: async () => ({ results: [{ role: "user", content: "Olá", created_at: "2026-12-29T00:00:00.000Z" }, { role: "assistant", content: "Olá! Estou aqui.", created_at: "2026-12-29T00:00:00.000Z" }] }) };
+        if (sql.startsWith("UPDATE")) return { run: async () => ({ success: true }) };
         throw new Error("Unexpected SQL");
       } };
     }
@@ -514,6 +515,9 @@ test("D1 memory sync validates messages and batches an owner-scoped archive", as
   assert.match(batchStatements[2].sql, /INSERT INTO jarvis_messages/);
   assert.equal(batchStatements[2].args[2], "user");
   assert.equal(batchStatements[3].args[2], "assistant");
+  assert.match(batchStatements[0].args[1], /^jenc:v1:/);
+  assert.match(batchStatements[2].args[3], /^jenc:v1:/);
+  assert.doesNotMatch(batchStatements[2].args[3], /Continuar projeto/);
 });
 
 test("D1 memory sync rejects client-supplied owner identity and invalid roles", async () => {
@@ -544,8 +548,9 @@ test("D1 profile memory validates and saves facts and notes for the single owner
   assert.equal(d.noteCount, 1);
   assert.match(saved.sql, /INSERT INTO jarvis_profile_memory/);
   assert.equal(saved.args[0], "owner");
-  assert.deepEqual(JSON.parse(saved.args[1]), payload.facts);
-  assert.deepEqual(JSON.parse(saved.args[2]), payload.notes);
+  assert.match(saved.args[1], /^jenc:v1:/);
+  assert.match(saved.args[2], /^jenc:v1:/);
+  assert.doesNotMatch(saved.args[1] + saved.args[2], /Felipe|Continuar integração/);
 });
 
 
@@ -577,7 +582,7 @@ test("D1 profile memory rejects oversized notes and unauthenticated access", asy
 
 test("D1 conversation index returns bounded paginated conversation summaries", async () => {
   let sql = "", args = [];
-  const DB = { prepare(query) { sql = query; return { bind(...values) { args = values; return { all: async () => ({ results: [{ id: "c1", title: "Projeto", message_count: 4 }] }) }; } }; } };
+  const DB = { prepare(query) { sql = query; return { bind(...values) { args = values; if(query.startsWith("UPDATE")) return { run: async () => ({ success: true }) }; return { all: async () => ({ results: [{ id: "c1", title: "Projeto", message_count: 4 }] }) }; } }; } };
   const r = await worker.fetch(new Request("https://jarvis.test/memory/conversations?limit=80&offset=2", { headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
   const d = await r.json();
   assert.equal(r.status, 200);
@@ -620,4 +625,26 @@ test("voice transcription rejects unauthenticated requests", async () => {
   const e = { ...env, DEEPGRAM_API_KEY: "private-test-key" };
   const r = await worker.fetch(new Request("https://jarvis.test/listen", { method: "POST", headers: { "Content-Type": "audio/webm" }, body: new Uint8Array([1,2,3]) }), e);
   assert.equal(r.status, 401);
+});
+
+test("Worker origin serves the app with hardened browser security headers", async () => {
+  const ASSETS = { fetch: async () => new Response("<!doctype html><title>JARVIS</title>", { headers: { "Content-Type": "text/html" } }) };
+  const r = await worker.fetch(new Request("https://jarvis-core-api.felipepassos018.workers.dev/", { headers: { Origin: "https://jarvis-core-api.felipepassos018.workers.dev" } }), { ...env, ASSETS });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(r.headers.get("Referrer-Policy"), "no-referrer");
+  assert.equal(r.headers.get("X-Frame-Options"), "DENY");
+  assert.match(r.headers.get("Permissions-Policy"), /microphone=\(self\)/);
+});
+
+test("Cloudflare Access mode fails closed and never falls back to the legacy bearer key", async () => {
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "oi" }] } }), {
+    ...env, CF_ACCESS_TEAM_DOMAIN: "jarvis.cloudflareaccess.com", CF_ACCESS_AUD: "expected-app-audience"
+  });
+  assert.equal(r.status, 401);
+});
+
+test("Worker accepts its own origin for same-origin frontend requests", async () => {
+  const r = await worker.fetch(new Request("https://jarvis-core-api.felipepassos018.workers.dev/health", { headers: { Origin: "https://jarvis-core-api.felipepassos018.workers.dev" } }), env);
+  assert.equal(r.status, 200);
 });

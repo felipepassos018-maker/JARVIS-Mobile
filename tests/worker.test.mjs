@@ -743,3 +743,39 @@ test("D1 profile memory round-trips encrypted facts and notes", async () => {
   assert.equal(data.notes[0].text, payload.notes[0].text);
   assert.equal(data.archiveEncryption, "AES-256-GCM");
 });
+
+test("legacy D1 archive migration encrypts old conversation, message, and profile records", async () => {
+  const statements = [];
+  const DB = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          if (sql.startsWith("SELECT id, title")) return { all: async () => ({ results: [{ id: "c-old", title: "Título antigo" }] }) };
+          if (sql.startsWith("SELECT id, conversation_id")) return { all: async () => ({ results: [{ id: "m-old", conversation_id: "c-old", role: "user", content: "Mensagem antiga", created_at: "2026-12-01" }] }) };
+          if (sql.startsWith("SELECT id, facts_json")) return { all: async () => ({ results: [{ id: "owner", facts_json: "{\"name\":\"Felipe\"}", notes_json: "[{\"text\":\"Nota antiga\"}]" }] }) };
+          if (sql.startsWith("UPDATE")) return { sql, args };
+          if (sql.startsWith("SELECT (SELECT COUNT")) return { first: async () => ({ remaining: 0 }) };
+          return { sql, args };
+        }
+      };
+    },
+    async batch(batch) { statements.push(...batch); return []; }
+  };
+  const response = await worker.fetch(req("/memory/encrypt-legacy", { method: "POST", headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.complete, true);
+  assert.equal(data.remaining, 0);
+  assert.deepEqual(data.migrated, { conversations: 1, messages: 1, profiles: 1 });
+  assert.equal(statements.length, 3);
+  for (const statement of statements) {
+    assert.ok(statement.args.some(value => typeof value === "string" && value.startsWith("jenc:v1:")));
+    assert.doesNotMatch(JSON.stringify(statement.args), /Título antigo|Mensagem antiga|Felipe|Nota antiga/);
+  }
+});
+
+test("legacy archive migration requires owner authentication", async () => {
+  const DB = { prepare() { throw new Error("unauthenticated migration must not query D1"); } };
+  const response = await worker.fetch(new Request("https://jarvis.test/memory/encrypt-legacy", { method: "POST" }), { ...env, DB });
+  assert.equal(response.status, 401);
+});

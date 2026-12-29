@@ -65,7 +65,7 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v29/);
+  assert.match(serviceWorker, /jarvis-mobile-v30/);
   assert.ok(html.includes("RELEASE 2.0"));
   assert.match(html, /O que você lembra/);
 });
@@ -124,7 +124,7 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v29/);
+  assert.match(serviceWorker, /jarvis-mobile-v30/);
 });
 
 
@@ -155,7 +155,7 @@ test("Income Studio exists and is linked from the main PWA", async () => {
 });
 
 test("Income Studio is cached and release is versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v29/);
+  assert.match(serviceWorker, /jarvis-mobile-v30/);
   assert.ok(serviceWorker.includes("income-studio.html"));
   assert.ok(html.includes("RELEASE 2.0"));
 });
@@ -171,5 +171,19 @@ test("release 2.0 renders a reactive neural core for listening, thinking, and sp
   assert.match(html, /@keyframes neuralVoice/);
   assert.match(html, /Núcleo neural holográfico e reativo/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v29/);
+  assert.match(serviceWorker, /jarvis-mobile-v30/);
+});
+
+
+test("voice session keeps listening during neural playback and supports barge-in", () => {
+  assert.match(html, /function interruptSpeechForBargeIn\\(\\)/);
+  assert.match(html, /if\\(!voiceSessionActive\\|\\|requestBusy\\)return/);
+  assert.match(html, /if\\(core\\.classList\\.contains\\('speaking'\\)\\)interruptSpeechForBargeIn\\(\\)/);
+  assert.match(html, /if\\(voiceSessionActive&&!requestBusy\\)scheduleVoiceCapture\\(500\\)/);
+});
+
+test("authentication errors distinguish an unconfigured session from an unavailable AI core", () => {
+  assert.match(html, /esta sessão do aplicativo ainda não foi autenticada/);
+  assert.match(html, /Chave da sessão recusada/);
+  assert.match(html, /document\\.querySelector\\('\\.secure-settings'\\)\\.open=true/);
 });

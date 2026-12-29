@@ -6,6 +6,11 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const worker = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 const avatar3d = await readFile(new URL("../avatar3d.js", import.meta.url), "utf8");
+const productionHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+const productionApp = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+const productionStyles = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");
+const productionAvatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+const productionServiceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
 
 test("all inline frontend scripts are valid JavaScript", () => {
@@ -186,4 +191,29 @@ test("authentication errors distinguish an unconfigured session from an unavaila
   assert.match(html, /esta sessão do aplicativo ainda não foi autenticada/);
   assert.match(html, /Chave da sessão recusada/);
   assert.match(html, /document\.querySelector\('\.secure-settings'\)\.open=true/);
+});
+
+
+test("Cloudflare production bundle uses the correct authentication mode", () => {
+  assert.match(productionApp, /let accessMode=false/);
+  assert.match(productionApp, /data\.accessAuthConfigured===true/);
+  assert.match(productionApp, /workerOrigin/);
+  assert.match(productionApp, /Authorization.*Bearer.*key/);
+  assert.match(worker, /CF_ACCESS_OWNER_EMAIL\);/);
+});
+
+test("Cloudflare production voice mode supports barge-in and cinematic captions", () => {
+  assert.match(productionApp, /interruptSpeechForBargeIn/);
+  assert.match(productionApp, /r\.continuous=true/);
+  assert.match(productionApp, /syncVoiceTranscript/);
+  assert.match(productionHtml, /id="voiceTranscript"/);
+  assert.match(productionStyles, /\.voice-session \.voice-line-user/);
+  assert.match(productionStyles, /#mic,#speak,#autoVoice,#voiceTalk\{display:none!important\}/);
+});
+
+test("Cloudflare production hologram is head-only and refreshes the PWA cache", () => {
+  assert.match(productionAvatar, /canvas\.hidden=true/);
+  assert.doesNotMatch(productionHtml, /M180 385 L180 414/);
+  assert.match(productionStyles, /#avatar3d\{display:none!important\}/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v30/);
 });

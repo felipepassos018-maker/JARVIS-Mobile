@@ -582,7 +582,7 @@ test("D1 profile memory rejects oversized notes and unauthenticated access", asy
 
 test("D1 conversation index returns bounded paginated conversation summaries", async () => {
   let sql = "", args = [];
-  const DB = { prepare(query) { sql = query; return { bind(...values) { args = values; if(query.startsWith("UPDATE")) return { run: async () => ({ success: true }) }; return { all: async () => ({ results: [{ id: "c1", title: "Projeto", message_count: 4 }] }) }; } }; } };
+  const DB = { prepare(query) { if (!query.startsWith("UPDATE")) sql = query; return { bind(...values) { if (!query.startsWith("UPDATE")) args = values; if(query.startsWith("UPDATE")) return { run: async () => ({ success: true }) }; return { all: async () => ({ results: [{ id: "c1", title: "Projeto", message_count: 4 }] }) }; } }; } };
   const r = await worker.fetch(new Request("https://jarvis.test/memory/conversations?limit=80&offset=2", { headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
   const d = await r.json();
   assert.equal(r.status, 200);

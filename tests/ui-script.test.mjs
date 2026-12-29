@@ -46,28 +46,18 @@ test("voice session exit clears capture timers, stops tracks, and handles backgr
 
 test("Cloudflare-hosted JARVIS frontend parses and uses same-origin APIs without a typed bearer key", async () => {
   const hostedHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  const scripts = [];
-  let cursor = 0;
-  while (true) {
-    const open = hostedHtml.indexOf("<script", cursor);
-    if (open < 0) break;
-    const start = hostedHtml.indexOf(">", open) + 1;
-    const end = hostedHtml.indexOf("</script>", start);
-    if (start <= 0 || end < 0) break;
-    const source = hostedHtml.slice(start, end);
-    if (source.trim()) scripts.push(source);
-    cursor = end + 9;
-  }
-  assert.ok(scripts.length > 0);
-  for (const script of scripts) new vm.Script(script);
-  assert.match(hostedHtml, /const API_URL=location\.origin\+"\/chat"/);
-  assert.match(hostedHtml, /const accessMode=location\.hostname==="jarvis-core-api\.felipepassos018\.workers\.dev"/);
-  assert.match(hostedHtml, /keyInput\.closest\("\.secure-settings"\)\?\.remove\(\)/);
+  const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.doesNotMatch(hostedHtml, /<script>/i);
+  assert.match(hostedHtml, /<script src="\.\/app\.js" defer><\/script>/);
+  assert.doesNotThrow(() => new vm.Script(appJs));
+  assert.match(appJs, /const API_URL=location\.origin\+"\/chat"/);
+  assert.match(appJs, /const accessMode=location\.hostname==="jarvis-core-api\.felipepassos018\.workers\.dev"/);
+  assert.match(appJs, /keyInput\.closest\("\.secure-settings"\)\?\.remove\(\)/);
 });
 
 test("service worker never caches private API or memory responses", async () => {
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
-  assert.match(sw, /jarvis-mobile-v26/);
+  assert.match(sw, /jarvis-mobile-v27/);
 });

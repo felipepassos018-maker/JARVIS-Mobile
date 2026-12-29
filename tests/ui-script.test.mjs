@@ -61,3 +61,22 @@ test("service worker never caches private API or memory responses", async () => 
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
   assert.match(sw, /jarvis-mobile-v27/);
 });
+
+test("hosted voice mode cannot remain stuck: idle and hard limits clean up all active work", async () => {
+  const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(appJs, /voiceSessionIdleTimeout=setTimeout\(\(\)=>endVoiceSession\('inatividade'\),5\*60\*1000\)/);
+  assert.match(appJs, /voiceSessionHardTimeout=setTimeout\(\(\)=>endVoiceSession\('limite'\),30\*60\*1000\)/);
+  assert.match(appJs, /voiceRequestController\.abort\(\)/);
+  assert.match(appJs, /async function voiceFetch\(/);
+  assert.match(appJs, /document\.addEventListener\('freeze'/);
+  assert.match(appJs, /window\.addEventListener\('beforeunload'/);
+});
+
+test("Deepgram integration uses the Brazilian male Flux voice and offers explicit zero-retention mode", async () => {
+  const worker = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
+  assert.match(worker, /flux-renato-pt/);
+  assert.match(worker, /speed=0\.95&expressivity=-1/);
+  assert.match(worker, /mip_opt_out=true/);
+  assert.match(worker, /DEEPGRAM_ZERO_RETENTION/);
+  assert.match(worker, /CF_ACCESS_OWNER_EMAIL/);
+});

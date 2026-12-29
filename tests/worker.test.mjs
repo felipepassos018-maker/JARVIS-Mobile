@@ -1003,3 +1003,59 @@ test("agent runtime recovers expired leases and enforces the three-attempt ceili
   assert.match(recovery.sql, /attempts >= \?/);
   assert.equal(recovery.args[0], 3);
 });
+
+
+test("scheduled agent runtime processes up to three distinct tasks concurrently with a database-enforced global cap", async () => {
+  const encryptFixture = async value => {
+    const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("JARVIS-D1-ARCHIVE-ENCRYPTION-V1:" + secret));
+    const key = await crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const bytes = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+    const b64 = bytes => Buffer.from(bytes).toString("base64");
+    return "jenc:v1:" + b64(iv) + ":" + b64(new Uint8Array(bytes));
+  };
+  const queued = await Promise.all([1, 2, 3].map(async n => ({
+    id: "parallel-" + n,
+    title: await encryptFixture("Tarefa " + n),
+    prompt: await encryptFixture("Analise segura " + n),
+    task_class: "engineering",
+    attempts: 1
+  })));
+  const writes = [];
+  const claims = [];
+  const DB = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            first: async () => {
+              if (sql.includes("RETURNING id, title, prompt")) {
+                claims.push({ sql, args });
+                return queued.shift() || null;
+              }
+              return null;
+            },
+            run: async () => { writes.push({ sql, args }); return { success: true }; }
+          };
+        }
+      };
+    }
+  };
+  let active = 0;
+  let maxActive = 0;
+  const result = await runAgentCycle({ ...env, DB, AI: { run: async () => {
+    active += 1;
+    maxActive = Math.max(maxActive, active);
+    await new Promise(resolve => setTimeout(resolve, 15));
+    active -= 1;
+    return { response: "Resultado seguro." };
+  } } }, { maxConcurrency: 3 });
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.processed, 3);
+  assert.equal(result.succeeded, 3);
+  assert.equal(maxActive, 3);
+  assert.equal(claims.length, 3);
+  assert.ok(claims.every(claim => claim.args[3] === 3));
+  assert.ok(claims.every(claim => claim.sql.includes("SELECT COUNT(*) FROM jarvis_agent_tasks WHERE status = 'running'")));
+  assert.equal(writes.filter(write => write.sql.includes("SET status = 'succeeded'")).length, 3);
+});

@@ -64,3 +64,10 @@ test("Cloudflare-hosted JARVIS frontend parses and uses same-origin APIs without
   assert.match(hostedHtml, /const accessMode=location\.hostname==="jarvis-core-api\.felipepassos018\.workers\.dev"/);
   assert.match(hostedHtml, /keyInput\.closest\("\.secure-settings"\)\?\.remove\(\)/);
 });
+
+test("service worker never caches private API or memory responses", async () => {
+  const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
+  assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
+  assert.match(sw, /jarvis-mobile-v26/);
+});

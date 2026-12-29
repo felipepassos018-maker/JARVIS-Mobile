@@ -85,6 +85,14 @@ Nenhuma fase deve ativar cobrança, plano pago, cartão ou recarga automática. 
 - As inferências compartilham a cota do Workers AI; auditoria e síntese adicionam consumo. A cota não é ilimitada e deve ser monitorada.
 - Testes automatizados verificam a cadeia de autoridade e a síntese. A implantação em produção e a validação de uma chamada real precisam ser verificadas separadamente.
 
+### Núcleo de inteligência — seleção orientada por capacidade e custo (29/12/2026)
+- Núcleo principal proposto no código: `@cf/openai/gpt-oss-120b`, modelo de pesos abertos hospedado pela Cloudflare, com foco em raciocínio de alta capacidade e suporte a function calling.
+- Fallback rápido: `@cf/zai-org/glm-4.7-flash`. O núcleo tenta o modelo principal primeiro e usa o fallback se a primeira inferência falhar; o resultado identifica qual modelo respondeu.
+- Especialista de auditoria: `@cf/google/gemma-4-26b-a4b-it`, chamado apenas para engenharia.
+- A escolha prioriza o maior modelo de raciocínio listado sem exigência explícita de método de pagamento na documentação consultada. Isso não significa capacidade ilimitada nem prova que seja o melhor modelo absoluto em todos os benchmarks.
+- A Cloudflare documenta uma alocação gratuita total de 10.000 Neurons por dia para Workers AI. Os modelos GLM-5.3 e DeepSeek V4.1 Flash constam como exigindo plano pago ou créditos pré-pagos; portanto, ficam fora da configuração padrão gratuita. O uso deve respeitar cotas e monitoramento.
+- Antes de promover outro modelo, executar avaliações comparativas com tarefas reais em português, código, planejamento, factualidade, latência e custo. Não trocar apenas por tamanho ou marketing do fornecedor.
+
 ### Regra de hierarquia dos agentes
 1. **J.A.R.V.I.S. Core (chefe):** recebe o pedido, define objetivo, contexto, limites, orçamento e permissões; escolhe especialistas; consolida resultados; decide o que será apresentado e registra o estado real da tarefa.
 2. **Especialistas:** recebem apenas o contexto mínimo necessário, trabalham sob instruções limitadas e devolvem achados estruturados. Não podem falar diretamente com o usuário, alterar políticas, solicitar segredos ou executar ações externas.

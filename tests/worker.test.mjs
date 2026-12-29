@@ -357,3 +357,22 @@ test("main answer survives when independent reviewer is unavailable", async () =
   assert.equal(d.generation.synthesisStatus, "not-needed");
   assert.doesNotMatch(JSON.stringify(d), /temporarily unavailable/);
 });
+
+test("durable memory migration defines full conversation archive and provenance fields", async () => {
+  const sql = await readFile(new URL("../migrations/0001_continuous_memory.sql", import.meta.url), "utf8");
+  for (const table of ["conversations", "messages", "memories", "projects", "tasks", "sessions"]) {
+    assert.match(sql, new RegExp("CREATE TABLE IF NOT EXISTS " + table + "\\b"));
+  }
+  assert.match(sql, /provenance_json/);
+  assert.match(sql, /sequence_no/);
+  assert.match(sql, /expires_at/);
+});
+
+test("all AI role appointments remain proposed until explicit CEO approval", async () => {
+  const sql = await readFile(new URL("../migrations/0001_continuous_memory.sql", import.meta.url), "utf8");
+  assert.match(sql, /status TEXT NOT NULL DEFAULT 'proposed'/);
+  assert.match(sql, /role_appointment_approval_guard_insert/);
+  assert.match(sql, /role_appointment_approval_guard_update/);
+  assert.match(sql, /NEW\.approved_by != NEW\.user_id/);
+  assert.match(sql, /CEO approval required before activating a role/);
+});

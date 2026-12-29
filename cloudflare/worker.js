@@ -121,11 +121,14 @@ export default {
 
     const isVoiceRequest = url.pathname === "/speak";
     const isMemoryRequest = url.pathname === "/memory";
+    const isConversationListRequest = url.pathname === "/memory/conversations";
     const isProfileMemoryRequest = url.pathname === "/memory/profile";
-    const validMethod = isMemoryRequest || isProfileMemoryRequest
-      ? ["GET", "POST"].includes(request.method)
-      : request.method === "POST";
-    if ((!isVoiceRequest && url.pathname !== "/chat" && !isMemoryRequest && !isProfileMemoryRequest) || !validMethod) {
+    const validMethod = isConversationListRequest
+      ? request.method === "GET"
+      : isMemoryRequest || isProfileMemoryRequest
+        ? ["GET", "POST"].includes(request.method)
+        : request.method === "POST";
+    if ((!isVoiceRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 
@@ -140,6 +143,27 @@ export default {
     const authorization = request.headers.get("Authorization") || "";
     if (authorization !== `Bearer ${env.JARVIS_ACCESS_KEY}`) {
       return json({ error: "Acesso não autorizado." }, 401);
+    }
+
+    if (isConversationListRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "Memória remota indisponível: D1 não está conectado." }, 503);
+      const rawLimit = url.searchParams.get("limit") || "20";
+      const rawOffset = url.searchParams.get("offset") || "0";
+      if (!/^\\d{1,2}$/.test(rawLimit) || !/^\\d{1,6}$/.test(rawOffset)) {
+        return json({ error: "Paginação inválida." }, 400);
+      }
+      const limit = Math.min(50, Math.max(1, Number(rawLimit)));
+      const offset = Number(rawOffset);
+      try {
+        const result = await env.DB.prepare(
+          "SELECT c.id, c.title, c.created_at, c.updated_at, COUNT(m.id) AS message_count FROM jarvis_conversations c LEFT JOIN jarvis_messages m ON m.conversation_id = c.id GROUP BY c.id, c.title, c.created_at, c.updated_at ORDER BY c.updated_at DESC LIMIT ? OFFSET ?"
+        ).bind(limit, offset).all();
+        const rows = Array.isArray(result.results) ? result.results : [];
+        return json({ conversations: rows, limit, offset, hasMore: rows.length === limit, memoryPersistenceAvailable: true });
+      } catch (error) {
+        console.error("JARVIS D1 conversation index failed:", String(error?.message || error).slice(0, 200));
+        return json({ error: "Não foi possível listar as conversas salvas." }, 503);
+      }
     }
 
     if (isProfileMemoryRequest && request.method === "GET") {

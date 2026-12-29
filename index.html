@@ -206,6 +206,18 @@ body:before{opacity:.24;background-image:linear-gradient(90deg,transparent 49.95
 .shell.chat-open>.hero,.shell.chat-open>.stats,.shell.chat-open>.telemetry,.shell.chat-open>a{display:none}
 #soundToggle{display:none!important}#accessKey{margin-top:10px}.voice-session .main-tabs{opacity:0;pointer-events:none}
 @media(max-width:700px){.main-tabs{margin:0 0 3px}.main-tabs button{flex:1;max-width:180px}.shell.chat-open>.panel{width:100%}}
+
+/* Immersive voice: keep both sides of the dialogue visible above the hologram. */
+.voice-transcript{display:none}
+.voice-session .hero #voiceTranscript{display:flex;position:absolute;z-index:4;left:50%;bottom:calc(env(safe-area-inset-bottom) + 62px);transform:translateX(-50%);width:min(92vw,650px);max-height:25vh;overflow:auto;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid #8cecff32;border-radius:16px;background:linear-gradient(145deg,#06111de8,#071b2be8);box-shadow:0 12px 42px #0008;backdrop-filter:blur(16px);text-align:left;scrollbar-width:thin}
+.voice-session .voice-transcript-empty{padding:8px;color:#82a6b9;text-align:center;font-size:11px}
+.voice-session .voice-line{max-width:100%;padding:8px 11px;border-radius:11px;background:#0b2637cc;border-left:2px solid #73dff5}
+.voice-session .voice-line-user{align-self:flex-end;background:#102b49d9;border-left:0;border-right:2px solid #8bbcff}
+.voice-session .voice-line-label{display:block;margin-bottom:3px;color:#8fdff0;font-size:8px;letter-spacing:1.5px}
+.voice-session .voice-line-user .voice-line-label{color:#a9caff;text-align:right}
+.voice-session .voice-line p{margin:0;color:#edf8ff;font-size:11px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.voice-session .hero:after{bottom:calc(env(safe-area-inset-bottom) + 24px)}
+@media(max-width:700px){.voice-session .hero #voiceTranscript{bottom:calc(env(safe-area-inset-bottom) + 58px);max-height:24vh;width:calc(100vw - 28px);padding:8px 10px}.voice-session .voice-line p{font-size:10px}}
 </style></head><body><main class="shell">
 <header class="top"><div class="brand"><div class="mark" aria-label="Símbolo J.A.R.V.I.S."><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M32 5 54 18v28L32 59 10 46V18L32 5Z" stroke="#9cf3ff" stroke-width="1.5"/><path d="M39 18v20c0 8-4 12-12 12-5 0-9-2-12-6l6-6c2 2 4 3 6 3 3 0 4-1 4-4V18h8Z" fill="#d8fbff"/><path d="M15 24h7M42 40h8" stroke="#65dfff" stroke-width="2" stroke-linecap="round"/></svg></div><div><h1>J.A.R.V.I.S.</h1><small>PERSONAL INTELLIGENCE SYSTEM</small></div></div><div class="status" id="systemStatus">INTERFACE ATIVA</div></header>
 <nav class="main-tabs" aria-label="Navegação principal"><button id="presenceTab" type="button" aria-pressed="true">PRESENÇA NEURAL</button><button id="chatTab" type="button" aria-pressed="false">CHAT / HISTÓRICO</button></nav>
@@ -253,6 +265,7 @@ body:before{opacity:.24;background-image:linear-gradient(90deg,transparent 49.95
 </div>
 <h2 id="greeting">À sua disposição.</h2><p id="subline">Presença holográfica em espera • aguardando instruções</p>
 <div class="voice-orb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="voiceTranscript" class="voice-transcript" aria-live="polite" aria-label="Transcrição da conversa por voz"><div class="voice-transcript-empty">A conversa aparecerá aqui enquanto falamos.</div></div>
 <button class="btn primary" id="voiceImmersive" style="margin-top:10px;min-width:190px">◉ INICIAR MODO DE VOZ</button><button class="btn" id="voiceTalk" style="display:none;margin-top:9px;min-width:190px">◉ FALAR COM J.A.R.V.I.S.</button>
 </section><section class="telemetry" aria-label="Telemetria do sistema"><div><b>CORE / 01</b><span id="coreMode">STANDBY</span></div><div><b>VOICE / 02</b><span id="voiceMode">READY</span></div><div><b>MEMORY / 03</b><span>LOCAL CACHE</span></div><div><b>LINK / 04</b><span id="linkMode">CHECKING</span></div></section>
 <div class="stats"><div class="stat"><b>01 / VOZ</b><span id="voiceState">Verificando navegador</span></div><div class="stat"><b>02 / MEMÓRIA</b><span id="memoryState">Armazenamento local</span></div><div class="stat"><b>03 / CONEXÃO</b><span id="connectionState">Verificando núcleo de IA</span></div></div>
@@ -267,7 +280,8 @@ function captureFacts(t){const facts=getFacts();const name=t.match(/\b[Mm]eu nom
 function remember(role,content){conversation.push({role,content:String(content).slice(0,6000)});conversation=conversation.slice(-40);try{localStorage.setItem('jarvis_conversation',JSON.stringify(conversation))}catch{}}
 function notes(){try{return JSON.parse(localStorage.getItem('jarvis_notes')||'[]')}catch{return []}}
 function updateMemory(){const noteCount=notes().length,facts=getFacts(),factCount=Object.values(facts).filter(v=>typeof v==='string'&&v.trim()).length+(Array.isArray(facts.items)?facts.items.length:0),total=noteCount+factCount;$('memoryCount').textContent=total+' '+(total===1?'registro':'registros');$('memoryState').textContent=noteCount+' nota(s) • '+factCount+' fato(s) salvo(s)'}
-function bubble(t,w='jarvis'){let e=document.createElement('div');e.className='bubble '+w;e.textContent=t;chat.appendChild(e);chat.scrollTop=chat.scrollHeight;if(w==='jarvis')playCue('success')}
+function syncVoiceTranscript(){const target=$('voiceTranscript');if(!target)return;target.innerHTML='';const items=conversation.slice(-8);if(!items.length){target.innerHTML='<div class="voice-transcript-empty">Aguardando sua primeira mensagem…</div>';return}items.forEach(item=>{const line=document.createElement('div');line.className='voice-line '+(item.role==='user'?'voice-line-user':'voice-line-jarvis');const who=document.createElement('span');who.className='voice-line-label';who.textContent=item.role==='user'?'VOCÊ':'J.A.R.V.I.S.';const body=document.createElement('p');body.textContent=String(item.content||'');line.append(who,body);target.appendChild(line)});target.scrollTop=target.scrollHeight}
+function bubble(t,w='jarvis'){let e=document.createElement('div');e.className='bubble '+w;e.textContent=t;chat.appendChild(e);chat.scrollTop=chat.scrollHeight;if(document.body.classList.contains('voice-session')&&t!=='Consultando o núcleo de inteligência...'){const target=$('voiceTranscript');if(target){if(target.querySelector('.voice-transcript-empty'))target.innerHTML='';const line=document.createElement('div');line.className='voice-line '+(w==='user'?'voice-line-user':'voice-line-jarvis');const who=document.createElement('span');who.className='voice-line-label';who.textContent=w==='user'?'VOCÊ':'J.A.R.V.I.S.';const body=document.createElement('p');body.textContent=t;line.append(who,body);target.appendChild(line);while(target.children.length>8)target.firstElementChild.remove();target.scrollTop=target.scrollHeight}}if(w==='jarvis')playCue('success')}
 if(conversation.length){chat.innerHTML='';conversation.forEach(m=>bubble(m.content,m.role==='user'?'user':'jarvis'))}
 let autoVoice=localStorage.getItem('jarvis_auto_voice')==='1';function reply(t,save=true){lastReply=t;bubble(t);if(save)remember('assistant',t);if(keyInput.value.trim())syncRemoteMemory();$('greeting').textContent='Pronto para ajudar.';$('subline').textContent=keyInput.value.trim()?'Núcleo de IA • resposta recebida':'Modo local • processamento no dispositivo';if(autoVoice&&!/^Consultando o núcleo/i.test(t))speakText(t)}
 function buildRequestBody(){const facts=getFacts(),memory={};if(typeof facts.name==='string')memory.name=facts.name.slice(0,100);if(typeof facts.project==='string')memory.project=facts.project.slice(0,120);if(Array.isArray(facts.items))memory.facts=facts.items.filter(x=>typeof x==='string').slice(-50).map(x=>x.slice(0,300));const payload={messages:conversation.slice(-40).map(m=>({role:m.role,content:String(m.content).slice(0,3000)})),memory};let serialized=JSON.stringify(payload);while(new TextEncoder().encode(serialized).byteLength>48000&&payload.messages.length>1){payload.messages.shift();serialized=JSON.stringify(payload)}return serialized}
@@ -330,12 +344,12 @@ function scheduleVoiceCapture(delay=550){
  clearTimeout(recognitionRestartTimer);
  recognitionRestartTimer=setTimeout(startVoiceCapture,delay);
 }
-let activeAudioSource=null;
+let activeAudioSource=null,activeAudioElement=null,activeAudioUrl=null;
 function unlockAudio(){
  try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return false;audioContext=audioContext||new Ctx();if(audioContext.state!=='running')audioContext.resume().catch(()=>{});return true}catch{return false}
 }
 function finishSpeech(){
- activeAudioSource=null;core.classList.remove('speaking');$('coreMode').textContent='STANDBY';$('voiceMode').textContent='READY';
+ activeAudioSource=null;if(activeAudioElement){activeAudioElement.onended=null;activeAudioElement.onerror=null;activeAudioElement=null}if(activeAudioUrl){URL.revokeObjectURL(activeAudioUrl);activeAudioUrl=null}core.classList.remove('speaking');$('coreMode').textContent='STANDBY';$('voiceMode').textContent='READY';
  if(voiceSessionActive){$('greeting').textContent='Estou ouvindo.';$('subline').textContent='Pode continuar falando naturalmente';scheduleVoiceCapture(650)}
 }
 async function speakText(text){
@@ -353,7 +367,7 @@ async function speakText(text){
    const response=await voiceFetch(API_URL.replace('/chat','/speak'),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({text:cleanText,language:'pt-BR'})},25000);
    if(!response.ok){let detail='HTTP '+response.status;try{detail=(await response.json()).error||detail}catch{}throw new Error(detail)}
    const bytes=await response.arrayBuffer();if(!bytes.byteLength)throw new Error('O núcleo retornou áudio vazio.');
-   const decoded=await audioContext.decodeAudioData(bytes),source=audioContext.createBufferSource();source.buffer=decoded;source.connect(audioContext.destination);activeAudioSource=source;source.onended=finishSpeech;source.start(0);
+   const audioBlob=new Blob([bytes],{type:response.headers.get('Content-Type')||'audio/mpeg'});activeAudioUrl=URL.createObjectURL(audioBlob);const audio=new Audio(activeAudioUrl);audio.preload='auto';audio.volume=1;activeAudioElement=audio;audio.onended=finishSpeech;audio.onerror=()=>{finishSpeech();$('voiceHint').textContent='O áudio neural chegou, mas o iPhone não conseguiu reproduzi-lo. Tentando voz local.'};await audio.play();
    $('voiceHint').textContent='Voz neural do núcleo • Português brasileiro • '+(response.headers.get('X-JARVIS-Voice')||'perfil J.A.R.V.I.S.');
    return;
   }catch(error){if(error?.name==='AbortError'){finishSpeech();return}$('voiceHint').textContent='Voz neural indisponível ('+String(error.message||error).slice(0,130)+'). Usando contingência local do iPhone.'}
@@ -375,14 +389,14 @@ function endVoiceSession(reason='manual'){
  voiceSessionActive=false;clearTimeout(recognitionRestartTimer);clearTimeout(recordingTimeout);clearTimeout(voiceSessionIdleTimeout);clearTimeout(voiceSessionHardTimeout);if(voiceRequestController){voiceRequestController.abort();voiceRequestController=null}voiceCaptureCancelled=true;
  if(mediaRecorder&&mediaRecorder.state==='recording'){try{mediaRecorder.stop()}catch(error){}}
  stopMicrophoneStream();if(voiceRecognition){try{voiceRecognition.stop()}catch(error){}}
- if('speechSynthesis'in window)speechSynthesis.cancel();if(activeAudioSource){try{activeAudioSource.stop()}catch(error){}activeAudioSource=null}
+ if('speechSynthesis'in window)speechSynthesis.cancel();if(activeAudioSource){try{activeAudioSource.stop()}catch(error){}activeAudioSource=null}if(activeAudioElement){try{activeAudioElement.pause()}catch(error){}activeAudioElement=null}if(activeAudioUrl){URL.revokeObjectURL(activeAudioUrl);activeAudioUrl=null}
  if(audioContext&&audioContext.state==='running')audioContext.suspend().catch(()=>{});
  core.classList.remove('speaking','listening','thinking');document.body.classList.remove('voice-session');immersiveButton.textContent='◉ INICIAR MODO DE VOZ';$('mic').textContent='◉ ATIVAR VOZ';$('mic').disabled=false;
  autoVoice=autoVoiceBeforeImmersive;try{localStorage.setItem('jarvis_auto_voice',autoVoice?'1':'0')}catch{}updateAutoVoice();$('coreMode').textContent='STANDBY';$('voiceMode').textContent='READY';$('greeting').textContent='À sua disposição.';$('subline').textContent='Presença holográfica em espera • aguardando instruções';if(reason==='inatividade')$('voiceHint').textContent='Modo de voz encerrado após cinco minutos sem atividade. Toque em INICIAR para retomar.';else if(reason==='limite')$('voiceHint').textContent='Sessão de voz encerrada pelo limite de segurança de trinta minutos.';
 }
 immersiveButton.addEventListener('click',()=>{
  unlockAudio();if(document.body.classList.contains('voice-session')){endVoiceSession();return}
- document.body.classList.add('voice-session');voiceSessionActive=true;clearTimeout(voiceSessionHardTimeout);voiceSessionHardTimeout=setTimeout(()=>endVoiceSession('limite'),30*60*1000);touchVoiceSession();autoVoiceBeforeImmersive=autoVoice;autoVoice=true;localStorage.setItem('jarvis_auto_voice','1');updateAutoVoice();immersiveButton.textContent='✕ ENCERRAR MODO DE VOZ';$('subline').textContent='Canal de voz imersivo • J.A.R.V.I.S. presente';playCue('success');$('mic').click();
+ document.body.classList.add('voice-session');syncVoiceTranscript();voiceSessionActive=true;clearTimeout(voiceSessionHardTimeout);voiceSessionHardTimeout=setTimeout(()=>endVoiceSession('limite'),30*60*1000);touchVoiceSession();autoVoiceBeforeImmersive=autoVoice;autoVoice=true;localStorage.setItem('jarvis_auto_voice','1');updateAutoVoice();immersiveButton.textContent='✕ ENCERRAR MODO DE VOZ';$('subline').textContent='Canal de voz imersivo • J.A.R.V.I.S. presente';playCue('success');$('mic').click();
 });
 $('voiceTalk').addEventListener('click',()=>{unlockAudio();if('speechSynthesis'in window)speechSynthesis.cancel();if(voiceSessionActive)startVoiceCapture();else $('mic').click()});
 $('presenceTab').addEventListener('click',()=>{document.querySelector('.shell').classList.remove('chat-open');$('presenceTab').setAttribute('aria-pressed','true');$('chatTab').setAttribute('aria-pressed','false')});

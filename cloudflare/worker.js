@@ -247,7 +247,7 @@ export default {
       return json({ error: "Chave de acesso ainda não configurada no servidor." }, 503);
     }
 
-    const accessModeConfigured = Boolean(env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD);
+    const accessModeConfigured = Boolean(env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD && env.CF_ACCESS_OWNER_EMAIL);
     const accessAuthorized = accessModeConfigured ? await verifyCloudflareAccessJwt(request, env) : false;
     const authorization = request.headers.get("Authorization") || "";
     const legacyAuthorized = !accessModeConfigured && Boolean(env.JARVIS_ACCESS_KEY) && authorization === `Bearer ${env.JARVIS_ACCESS_KEY}`;

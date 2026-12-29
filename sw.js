@@ -1,4 +1,4 @@
-const CACHE='jarvis-mobile-v30';
+const CACHE='jarvis-mobile-v31';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./avatar3d.js','./income-studio.html'];
 
 self.addEventListener('install', event => {

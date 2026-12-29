@@ -49,3 +49,25 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config wrangler.jsonc
+
+      - name: Verify deployed Worker and D1 schema
+        env:
+          WORKER_URL: https://jarvis-core-api.felipepassos018.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch(`${process.env.WORKER_URL}/health`);
+          if (!response.ok) throw new Error(`Worker health returned HTTP ${response.status}`);
+          const health = await response.json();
+          const required = {
+            status: "online",
+            aiConfigured: true,
+            d1BindingConfigured: true,
+            persistentMemoryConfigured: true,
+            memoryPersistenceAvailable: true,
+            memoryPersistenceStatus: "owner-conversation-api-ready"
+          };
+          for (const [key, value] of Object.entries(required)) {
+            if (health[key] !== value) throw new Error(`Health check ${key}: expected ${value}, received ${health[key]}`);
+          }
+          console.log("J.A.R.V.I.S. Worker and D1 conversation schema verified.");
+          NODE

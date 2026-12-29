@@ -242,3 +242,59 @@ test("Deepgram neural voice works when Workers AI binding is unavailable", async
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("engineering requests receive an independent Gemma 4 review", async () => {
+  const calls = [];
+  const e = { ...env, AI: { run: async (model, input) => {
+    calls.push({ model, input });
+    return { response: model.includes("gemma") ? "Revisão: validar o caso de timeout." : "Implementação concluída." };
+  } } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "Revise o código do Worker e os testes." }] } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].model, /glm-4\.7-flash/);
+  assert.match(calls[1].model, /gemma-4-26b-a4b-it/);
+  assert.match(d.reply, /Implementação concluída/);
+  assert.match(d.reply, /Revisão técnica independente \(Gemma 4\)/);
+  assert.equal(d.generation.reviewStatus, "completed");
+});
+
+test("reviewer receives no obvious API key values from engineering prompts", async () => {
+  let reviewerPrompt = "";
+  const e = { ...env, AI: { run: async (model, input) => {
+    if (model.includes("gemma")) reviewerPrompt = input.messages[1].content;
+    return { response: model.includes("gemma") ? "Sem achados adicionais." : "Resposta principal." };
+  } } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "Revise este código: api_key=very-secret-value" }] } }), e);
+  assert.equal(r.status, 200);
+  assert.match(reviewerPrompt, /\[REDACTED\]/);
+  assert.doesNotMatch(reviewerPrompt, /very-secret-value/);
+});
+
+test("ordinary conversation does not spend a second model inference", async () => {
+  const calls = [];
+  const e = { ...env, AI: { run: async model => {
+    calls.push(model);
+    return { response: "Olá! Como posso ajudar?" };
+  } } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "Bom dia, tudo bem?" }] } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(d.generation.reviewStatus, "not-needed");
+});
+
+test("main answer survives when independent reviewer is unavailable", async () => {
+  const e = { ...env, AI: { run: async model => {
+    if (model.includes("gemma")) throw new Error("review model temporarily unavailable");
+    return { response: "Resposta principal preservada." };
+  } } };
+  const r = await worker.fetch(req("/chat", { method: "POST", body: { messages: [{ role: "user", content: "Corrija o bug neste script." }] } }), e);
+  const d = await r.json();
+  assert.equal(r.status, 200);
+  assert.match(d.reply, /Resposta principal preservada/);
+  assert.equal(d.generation.reviewStatus, "unavailable");
+  assert.doesNotMatch(JSON.stringify(d), /temporarily unavailable/);
+});

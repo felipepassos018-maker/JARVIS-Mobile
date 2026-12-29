@@ -221,3 +221,10 @@ body:before{opacity:.24;background-image:linear-gradient(90deg,transparent 49.95
 .voice-session .voice-line-jarvis p{font-family:"Avenir Next",ui-rounded,-apple-system,sans-serif;color:#f0fcff}
 .voice-session .voice-line-user p{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#e4efff;font-weight:550}
 @media(max-width:700px){.voice-session .hero #voiceTranscript{bottom:calc(env(safe-area-inset-bottom) + 62px);max-height:28vh;width:calc(100vw - 28px);padding:9px 10px}.voice-session .voice-line{width:94%;padding:9px 11px}.voice-session .voice-line p{font-size:12px}}
+
+/* Visual refinement: neutral monochrome head-only hologram. */
+.holo-face{filter:grayscale(1) brightness(1.16) drop-shadow(0 0 16px #c7d5e455)!important}
+.holo-face .face-fill{stroke:#cbd5e1!important}
+.holo-face .face-line,.holo-face .face-detail,.holo-face .scan{stroke:#d7e0ea!important}
+.holo-face .eye{fill:#f1f5f9!important}
+.holo-face .mouth{fill:#cbd5e1!important;stroke:#e2e8f0!important}

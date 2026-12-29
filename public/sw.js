@@ -1,4 +1,4 @@
-const CACHE='jarvis-mobile-v25';
+const CACHE='jarvis-mobile-v26';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./avatar3d.js','./income-studio.html'];
 
 self.addEventListener('install', event => {
@@ -22,6 +22,9 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname === '/health' || url.pathname === '/chat' || url.pathname === '/speak' || url.pathname === '/listen' || url.pathname === '/memory' || url.pathname.startsWith('/memory/')) return;
+  const staticPaths = new Set(FILES.map(path => new URL(path, self.location.href).pathname));
+  if (request.mode !== 'navigate' && !staticPaths.has(url.pathname)) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(

@@ -96,8 +96,11 @@ export default {
         fallbackModel: FALLBACK_MODEL,
         reviewerModel: REVIEW_MODEL,
         multiModelReviewAvailable: Boolean(env.AI),
-        persistentMemoryConfigured: Boolean(env.DB),
-        memoryProvider: env.DB ? "cloudflare-d1" : "local-browser-only"
+        d1BindingConfigured: Boolean(env.DB),
+        persistentMemoryConfigured: false,
+        memoryPersistenceAvailable: false,
+        memoryProvider: "local-browser-only",
+        memoryPersistenceStatus: env.DB ? "d1-bound-api-pending" : "d1-not-configured"
       });
     }
 

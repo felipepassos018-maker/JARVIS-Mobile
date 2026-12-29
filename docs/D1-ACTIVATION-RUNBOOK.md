@@ -7,7 +7,7 @@
 - Migration `0001_continuous_memory.sql` created the broader application schema.
 - Migration `0002_owner_conversation_archive.sql` created the live conversation archive tables `jarvis_conversations` and `jarvis_messages`.
 - GitHub Actions applies pending D1 migrations before each Worker deployment.
-- `GET /health` reports the D1 binding and whether the conversation API is configured. It does not perform a database write/read probe.
+- `GET /health` checks that both conversation tables exist in D1 before reporting persistent memory as ready. It does not perform a test write/read of a conversation row.
 
 ## Conversation API
 

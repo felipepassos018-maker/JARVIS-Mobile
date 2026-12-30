@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
 const rootRedirect = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const rootCleanupWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");

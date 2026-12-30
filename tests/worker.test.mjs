@@ -1147,3 +1147,15 @@ test("department migration creates isolated queues and per-team runtime state", 
   assert.match(sql, /idempotency_key TEXT NOT NULL UNIQUE/);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_department_runtime/);
 });
+
+test("health does not claim department queues before migration is present", async () => {
+  const response = await worker.fetch(req("/health"), env);
+  const data = await response.json();
+  assert.equal(data.departmentRuntimeConfigured, false);
+  assert.deepEqual(data.independentDepartments, []);
+});
+
+test("department task and status endpoints require owner authentication", async () => {
+  const response = await worker.fetch(new Request("https://jarvis.test/departments/status"), env);
+  assert.equal(response.status, 401);
+});

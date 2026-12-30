@@ -868,6 +868,10 @@ export default {
     }
   },
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(runAgentCycle(env, { maxConcurrency: 3 }));
+    ctx.waitUntil(Promise.all([
+      runAgentCycle(env, { maxConcurrency: 1 }),
+      runDepartmentCycle(env, "revenue"),
+      runDepartmentCycle(env, "engineering")
+    ]));
   }
 };

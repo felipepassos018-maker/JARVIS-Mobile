@@ -1,5 +1,5 @@
 import { encryptTaskValue, decryptTaskValue } from "./agent-runtime.js";
-import { getAgentProfile, AGENT_PROFILES } from "./agent-registry.js";
+import { getAgentProfile, AGENT_PROFILES, validateAgentTaskInput } from "./agent-registry.js";
 
 const MAX_STEPS = 12;
 const MAX_DISPATCH_PER_CYCLE = 4;
@@ -24,6 +24,8 @@ export async function createMission(env, input) {
   if (!title || title.length > 120 || !objective || objective.length > 5000) throw new Error("Título e objetivo são obrigatórios; limite do objetivo: 5.000 caracteres.");
   if (!/^[a-zA-Z0-9._:-]{8,100}$/.test(key)) throw new Error("Chave de idempotência inválida.");
   if (!steps.length || steps.length > MAX_STEPS) throw new Error("A missão precisa ter de 1 a 12 etapas.");
+  const objectivePolicy = validateAgentTaskInput(title, objective);
+  if (!objectivePolicy.allowed) throw new Error(objectivePolicy.reason);
   const normalized = steps.map((step, index) => {
     const agentId = typeof step?.agentId === "string" ? step.agentId : "";
     const stepTitle = typeof step?.title === "string" ? step.title.trim() : "";
@@ -31,6 +33,8 @@ export async function createMission(env, input) {
     if (!Object.hasOwn(AGENT_PROFILES, agentId) || !stepTitle || stepTitle.length > 120 || !prompt || prompt.length > 5000) {
       throw new Error("Etapa " + (index + 1) + " inválida: agente, título ou instrução fora dos limites.");
     }
+    const policy = validateAgentTaskInput(stepTitle, prompt);
+    if (!policy.allowed) throw new Error("Etapa " + (index + 1) + ": " + policy.reason);
     const dependencies = Array.isArray(step.dependencies) ? step.dependencies : [];
     if (dependencies.some(value => !Number.isInteger(value) || value < 0 || value >= steps.length || value === index)) {
       throw new Error("Dependência inválida na etapa " + (index + 1) + ".");

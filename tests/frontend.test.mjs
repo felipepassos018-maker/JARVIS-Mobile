@@ -94,8 +94,8 @@ test("frontend diagnoses missing JARVIS session key and missing Portuguese TTS s
   assert.match(html, /Aguardando autenticação privada do núcleo/);
 });
 test("voice playback prefers protected Brazilian neural TTS and uses iOS-compatible audio playback", () => {
-  assert.match(html, /API_URL\.replace\('\\/chat','\\/speak'\)/);
-  assert.match(html, /'Authorization':'Bearer '\\+key/);
+  assert.ok(html.includes("API_URL.replace('/chat','/speak')"));
+  assert.ok(html.includes("'Authorization':'Bearer '+key"));
   assert.match(html, /language:'pt-BR'/);
   assert.match(html, /audioContext\.decodeAudioData/);
   assert.match(html, /source\.start\(0\)/);
@@ -107,6 +107,7 @@ test("voice playback prefers protected Brazilian neural TTS and uses iOS-compati
 
 
 test("release 1.7 renders a procedural 3D face with WebGL and keeps the SVG fallback", () => {
+
 
   assert.match(html, /id="avatar3d"/);
   assert.match(html, /avatar3d\.js/);

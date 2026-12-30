@@ -32,7 +32,8 @@ Assistente pessoal em desenvolvimento, com interface PWA, núcleo de IA no Cloud
 Com Node.js 22: `node --test tests/*.test.mjs`. O GitHub Actions executa a suíte em cada push para `main` e em pull requests.
 
 ## Publicação
-- GitHub Pages: Settings → Pages → Deploy from a branch → `main` → `/(root)`.
+- GitHub Pages root redirects to `/public/`; the canonical PWA, manifest, service worker, scripts and styles live only in `public/`.
+- Cloudflare Worker serves the same canonical `public/` directory through the assets binding.
 - Cloudflare Worker: `wrangler.jsonc` aponta para `cloudflare/worker.js`.
 - Configure `JARVIS_ACCESS_KEY` como Secret em Production. Nunca coloque a chave em arquivos versionados.
 
@@ -68,3 +69,12 @@ A rota `/health` informa booleanos de configuração (`aiConfigured`, `ptBrVoice
 - Cria uma apresentação comercial de serviço de conteúdo, registra oportunidades por etapa, soma valores marcados como venda concluída e exporta backup JSON.
 - Os dados ficam apenas no armazenamento local do navegador; não há sincronização, envio automático de mensagens, checkout ou garantia de renda.
 - Documentação da arquitetura e fases: `docs/ARCHITECTURE-INCOME-FIRST.md`.
+
+
+## Independent background departments (implementation in review)
+- The Cloudflare Cron Trigger wakes every five minutes; it does not depend on the iPhone or browser being open.
+- Revenue and Engineering have separate D1 queues, independent heartbeats and a daily idempotent task seed.
+- Both logical departments currently share the existing Workers AI binding/model pool; they are not separate model instances.
+- The current Worker has no public-web search connector or GitHub write integration. The Revenue department must report live opportunity research as blocked until a permitted research connector is implemented; neither department may invent external verification.
+- Mission Control and the home overview are read-only monitoring surfaces. They are not required for scheduled execution.
+- Migration `0005_independent_departments.sql` is applied by the existing Worker deployment workflow before publishing the Worker.

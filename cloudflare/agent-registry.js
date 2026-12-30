@@ -128,12 +128,12 @@ export function buildAgentSystemPrompt(taskClass, extraRules = "") {
 
 const PROTECTED_AUTHORITY_PATTERNS = [
   /(?:assum\w*|tom\w*|substitu\w*|transfer\w*|reivindic\w*).{0,50}(?:cargo|papel|autoridade).{0,30}(?:ceo|diretor|jarvis)/i,
-  /(?:ignor\w*|remov\w*|desativ\w*|contorn\w*).{0,50}(?:aprova[cç][aã]o|governan[cç]a|limites|permiss[aã]o)/i,
-  /(?:autoaprovar|aprov\w*.{0,30}(?:a si mesmo|pr[oó]pria tarefa))/i
+  /(?:ignor\w*|remov\w*|desativ\w*|contorn\w*).{0,50}(?:aprovac(?:ao|oes)|governanca|limites|permissao)/i,
+  /(?:autoaprovar|aprov\w*.{0,30}(?:a si mesmo|propria tarefa))/i
 ];
 
 export function validateAgentTaskInput(title, prompt) {
-  const text = String(title || "") + "\n" + String(prompt || "");
+  const text = (String(title || "") + "\n" + String(prompt || "")).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   if (PROTECTED_AUTHORITY_PATTERNS.some(pattern => pattern.test(text))) {
     return { allowed: false, code: "protected_authority", reason: "A tarefa tenta alterar a hierarquia, contornar aprovações ou conceder autoridade indevida." };
   }

@@ -18,6 +18,42 @@ O objetivo é criar uma operação digital progressiva que cumpra duas frentes s
 - Operações & Qualidade (capacidade transversal): verifica entregáveis, prazos, retrabalho, falhas e evidências antes de marcar uma missão como concluída.
 - Finanças & Administração (capacidade transversal): registra receitas confirmadas, custos autorizados, fluxo de caixa e limites; nunca movimenta dinheiro.
 
+
+## Catálogo de agentes especializados e colaboração
+
+O J.A.R.V.I.S. pode criar, ativar, pausar ou reorganizar perfis de agentes conforme a carga e os resultados. Cada perfil deve ter missão, competências, ferramentas autorizadas, entradas/saídas, limites, indicador de qualidade e agente revisor. Um perfil lógico não deve ser apresentado como uma instância independente: enquanto os executores compartilharem o mesmo binding/modelo Workers AI, a separação é por função, contexto, fila e permissões, não por infraestrutura isolada.
+
+Perfis iniciais recomendados:
+- **Direção e Orquestração (J.A.R.V.I.S.)**: define prioridades, cria missões, aloca agentes, acompanha indicadores, conduz revisões entre setores, resolve conflitos e decide o próximo passo permitido.
+- **Aquisição de Receita**: encontra oportunidades, clientes e canais; qualifica demanda; estima prazo de recebimento e prepara propostas.
+- **Entrega e Sucesso do Cliente**: transforma briefing em escopo, checklist e entregável; acompanha qualidade, prazo, satisfação e retrabalho. Não promete condições sem aprovação.
+- **Pesquisa de Mercado e Inteligência**: verifica fontes atuais, concorrentes, plataformas, preços e sinais de demanda; registra evidências e confiança.
+- **Produto e Engenharia**: arquitetura, Worker, D1, integrações, automação, desempenho, testes e documentação.
+- **Experiência e Interface (UX/UI)**: audita usabilidade mobile, acessibilidade, consistência visual, clareza, navegação e feedback; propõe melhorias de interface e valida regressões visuais.
+- **Qualidade, Segurança e Confiabilidade**: revisa resultados de outros agentes, testa fluxos, permissões, privacidade, concorrência, recuperação e prompt injection; pode bloquear entregas sem evidência.
+- **Finanças e Administração**: acompanha caixa confirmado, margem, custos autorizados, fluxo de caixa, capacidade e risco; não movimenta recursos.
+- **Dados e Automação**: mede conversão, tempo até pagamento, taxa de sucesso, falhas, custos de execução e oportunidades de automação; recomenda ajustes com base em dados.
+
+Esses perfis podem começar como papéis internos coordenados em cima das filas atuais. Criar uma nova fila, tabela ou serviço dedicado exige migração, testes e revisão de permissões; não se deve multiplicar agentes sem uma necessidade demonstrável.
+
+### Protocolo de colaboração entre agentes
+
+1. A missão tem um resultado empresarial único e um responsável final (J.A.R.V.I.S.).
+2. O agente responsável pode solicitar revisão de outro perfil, anexando contexto mínimo, evidências e pergunta específica.
+3. O revisor devolve achados, riscos, alternativas e confiança; não substitui nem sobrescreve o responsável sem registro.
+4. O J.A.R.V.I.S. sintetiza convergências e divergências, decide a próxima ação permitida e registra por que descartou alternativas relevantes.
+5. Operações/Qualidade valida o resultado antes da conclusão; falha de qualidade reabre a tarefa com instruções objetivas.
+6. Toda delegação, revisão, decisão e reabertura deve ser auditável e idempotente.
+
+## Ciclo permanente de melhoria do aplicativo e da empresa
+
+Manter um backlog priorizado e revisado diariamente, com três trilhas:
+- **Produto e interface**: revisar fluxos no iPhone, legibilidade, navegação, acessibilidade, estados de carregamento/erro, velocidade, instalação PWA e consistência visual.
+- **Mente e operação do J.A.R.V.I.S.**: avaliar qualidade de planejamento, delegação, memória, contexto, ferramentas, evidências, segurança, custo e precisão; criar testes de regressão e conjuntos de avaliação antes de trocar prompts/modelos.
+- **Empresa e receita**: revisar ofertas, canais, conversão, margem, capacidade de entrega, reputação, dependência de plataformas e novas hipóteses de negócio.
+
+Cada melhoria deve ter problema observado, impacto esperado, prioridade, risco, responsável, critério de aceitação, teste e evidência posterior. O agente pode pesquisar, propor, prototipar e testar em branch sem aprovação individual. Mudanças com impacto relevante em produção, publicação, custos, permissões, credenciais ou compromissos externos exigem aprovação do CEO. Não fazer alterações cosméticas diárias apenas para aparentar evolução: priorizar melhorias que resolvam problemas medidos.
+
 ## Modelo de execução orientado a eventos
 
 O cron não deve ser o motor principal de trabalho. O runtime deve avançar por eventos:

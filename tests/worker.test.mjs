@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 const worker = (await import(new URL("../cloudflare/worker.js", import.meta.url))).default;
 const { runAgentCycle } = await import(new URL("../cloudflare/agent-runtime.js", import.meta.url));
+const { runDepartmentCycle } = await import(new URL("../cloudflare/department-runtime.js", import.meta.url));
 const secret = "test-only-secret";
 const env = { JARVIS_ACCESS_KEY: secret, AI: { run: async () => ({ response: "Resposta de teste." }) } };
 const req = (path, {method="GET",body,headers={}}={}) => new Request("https://jarvis.test"+path,{method,headers:{...(body===undefined?{}:{"Content-Type":"application/json","Authorization":"Bearer "+secret}),...headers},body:body===undefined?undefined:typeof body==="string"?body:JSON.stringify(body)});
@@ -1158,4 +1159,30 @@ test("health does not claim department queues before migration is present", asyn
 test("department task and status endpoints require owner authentication", async () => {
   const response = await worker.fetch(new Request("https://jarvis.test/departments/status"), env);
   assert.equal(response.status, 401);
+});
+
+test("department runtime executes and encrypts a task within its own queue", async () => {
+  const enc = async value => {
+    const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("JARVIS-D1-ARCHIVE-ENCRYPTION-V1:" + secret));
+    const key = await crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const bytes = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+    return "jenc:v1:" + Buffer.from(iv).toString("base64") + ":" + Buffer.from(bytes).toString("base64");
+  };
+  const task = { id: "revenue-task-1", title: await enc("Revisar oferta"), prompt: await enc("Avalie a oferta sem inventar clientes."), attempts: 1 };
+  const writes = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    first: async () => sql.includes("SELECT id FROM jarvis_department_tasks WHERE idempotency_key") ? { id: "daily-existing" } : sql.includes("RETURNING id, title, prompt") ? task : null,
+    all: async () => ({ results: [] }),
+    run: async () => { writes.push({ sql, args }); return { success: true }; }
+  }; } }; } };
+  const models = [];
+  const result = await runDepartmentCycle({ ...env, DB, AI: { run: async model => { models.push(model); return { response: "Relatório preparado com limitações registradas." }; } } }, "revenue", { now: new Date("2026-12-30T12:00:00.000Z") });
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.departmentId, "revenue");
+  assert.equal(models.length, 1);
+  assert.ok(writes.some(item => item.sql.includes("INSERT INTO jarvis_department_runtime")));
+  const completion = writes.find(item => item.sql.includes("SET status = 'succeeded'"));
+  assert.ok(completion);
+  assert.match(completion.args[0], /^jenc:v1:/);
 });

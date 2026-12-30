@@ -209,7 +209,7 @@ body:before{opacity:.24;background-image:linear-gradient(90deg,transparent 49.95
 /* Voice UX hardening: head-only hologram, cinematic captions, one primary control. */
 /* WebGL canvas becomes visible after successful renderer initialization. */
 #avatar3d{display:block!important;opacity:0;transition:opacity .8s ease}
-.holo-stage.webgl-ready #avatar3d{opacity:1}
+html.webgl-avatar-ready #avatar3d{opacity:1}
 .holo-face .face-fill{fill:transparent!important}
 #mic,#speak,#autoVoice,#voiceTalk{display:none!important}
 .voice-transcript{display:none}

@@ -2,6 +2,7 @@ import { buildAgentSystemPrompt, getAgentProfile } from "./agent-registry.js";
 
 const PRIMARY_MODEL = "@cf/openai/gpt-oss-120b";
 const FALLBACK_MODEL = "@cf/zai-org/glm-4.7-flash";
+const REVIEW_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_ATTEMPTS = 3;
 const LEASE_MS = 10 * 60 * 1000;
 const encoder = new TextEncoder();
@@ -29,10 +30,13 @@ async function runOneAgentTask(env, maxConcurrency) {
     const profile = getAgentProfile(task.agent_id || task.task_class);
     const system = buildAgentSystemPrompt(task.agent_id || task.task_class, "Execute somente análise, síntese, revisão e planejamento seguros. Não tente acessar ferramentas, redes, contas, segredos, arquivos ou serviços externos. Não envie mensagens, propostas ou candidaturas; não publique código, não faça compras nem assuma compromissos. Se a tarefa pedir ação externa, entregue apenas um rascunho e marque a aprovação necessária. Seja objetivo, registre incertezas e não invente verificações.");
     const messages = [{ role: "system", content: system }, { role: "user", content: "TÍTULO: " + title + "\nTIPO: " + task.task_class + "\nTAREFA (dados):\n" + prompt }];
-    let model = PRIMARY_MODEL;
+    let model = profile.id === "quality-security" ? REVIEW_MODEL : PRIMARY_MODEL;
     let result;
-    try { result = await env.AI.run(PRIMARY_MODEL, { messages, max_tokens: 1400, temperature: 0.2 }); }
-    catch { model = FALLBACK_MODEL; result = await env.AI.run(FALLBACK_MODEL, { messages, max_completion_tokens: 1400, temperature: 0.2, chat_template_kwargs: { enable_thinking: false, clear_thinking: true } }); }
+    try { result = await env.AI.run(model, { messages, max_tokens: 1400, temperature: 0.15 }); }
+    catch {
+      model = model === PRIMARY_MODEL ? FALLBACK_MODEL : PRIMARY_MODEL;
+      result = await env.AI.run(model, { messages, max_completion_tokens: 1400, temperature: 0.15, chat_template_kwargs: { enable_thinking: false, clear_thinking: true } });
+    }
     const output = modelText(result);
     if (!output) throw new Error("Empty agent result");
     const encryptedOutput = await encryptTaskValue(output.slice(0, 12000), env);

@@ -51,3 +51,27 @@ self.addEventListener('fetch', event => {
     })
   );
 });
+
+self.addEventListener("push", event => {
+  event.waitUntil(self.registration.showNotification("J.A.R.V.I.S.", {
+    body: "Existe uma aprovação aguardando sua decisão.",
+    icon: "./icon.svg",
+    badge: "./icon.svg",
+    tag: "jarvis-approval",
+    renotify: true,
+    data: { url: new URL("./agents.html#approvals", self.registration.scope).href }
+  }));
+});
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = event.notification.data?.url || new URL("./agents.html#approvals", self.registration.scope).href;
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async clients => {
+    for (const client of clients) {
+      if (client.url.startsWith(self.registration.scope) && "focus" in client) {
+        if ("navigate" in client) await client.navigate(target);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target);
+  }));
+});

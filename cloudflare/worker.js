@@ -1,5 +1,6 @@
 import { runAgentCycle } from "./agent-runtime.js";
 import { runDepartmentCycle, DEPARTMENT_IDS, DEPARTMENT_LABELS } from "./department-runtime.js";
+import { getVapidPublicKey, getNotificationStatus, savePushSubscription, listApprovals, decideApproval } from "./notification-runtime.js";
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
 const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
 const ALLOWED_ORIGINS = new Set([APP_ORIGIN, WORKER_ORIGIN]);
@@ -141,6 +142,7 @@ function json(data, status = 200, origin = APP_ORIGIN) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Credentials": "true",
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Vary": "Origin",
@@ -168,6 +170,7 @@ export default {
         status: 204,
         headers: {
           "Access-Control-Allow-Origin": APP_ORIGIN,
+          "Access-Control-Allow-Credentials": "true",
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization",
           "Access-Control-Max-Age": "86400",
@@ -181,7 +184,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status", "/departments/tasks", "/departments/status"]);
+    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status", "/departments/tasks", "/departments/status", "/approvals", "/approvals/decision", "/notifications/public-key", "/notifications/status", "/notifications/subscribe"]);
     if (!apiPath.has(url.pathname) && !url.pathname.startsWith("/memory/") && env.ASSETS) {
       return withSecurityHeaders(await env.ASSETS.fetch(request));
     }
@@ -191,16 +194,18 @@ export default {
       let profileMemoryReady = false;
       let agentRuntimeReady = false;
       let departmentRuntimeReady = false;
+      let notificationsRuntimeReady = false;
       if (env.DB) {
         try {
           const schema = await env.DB.prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?)"
-          ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory", "jarvis_agent_tasks", "jarvis_agent_runtime", "jarvis_department_tasks", "jarvis_department_runtime").all();
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+          ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory", "jarvis_agent_tasks", "jarvis_agent_runtime", "jarvis_department_tasks", "jarvis_department_runtime", "jarvis_push_config", "jarvis_push_subscriptions", "jarvis_approvals").all();
           const tables = new Set((schema.results || []).map(row => row.name));
           memoryReady = tables.has("jarvis_conversations") && tables.has("jarvis_messages");
           profileMemoryReady = tables.has("jarvis_profile_memory");
           agentRuntimeReady = tables.has("jarvis_agent_tasks") && tables.has("jarvis_agent_runtime");
           departmentRuntimeReady = tables.has("jarvis_department_tasks") && tables.has("jarvis_department_runtime");
+          notificationsRuntimeReady = tables.has("jarvis_push_config") && tables.has("jarvis_push_subscriptions") && tables.has("jarvis_approvals");
         } catch (error) {
           console.error("JARVIS D1 readiness probe failed:", String(error?.message || error).slice(0, 180));
         }
@@ -227,6 +232,7 @@ export default {
         agentRuntimeConfigured: agentRuntimeReady,
         departmentRuntimeConfigured: departmentRuntimeReady,
         independentDepartments: departmentRuntimeReady ? ["revenue", "engineering"] : [],
+        notificationsRuntimeConfigured: notificationsRuntimeReady,
         agentCycleMinutes: 5,
         memoryPersistenceAvailable: memoryReady,
         memoryProvider: memoryReady ? "cloudflare-d1" : "local-browser-only",
@@ -244,12 +250,17 @@ export default {
     const isAgentStatusRequest = url.pathname === "/agents/status";
     const isDepartmentTasksRequest = url.pathname === "/departments/tasks";
     const isDepartmentStatusRequest = url.pathname === "/departments/status";
-    const validMethod = isConversationListRequest || isAgentStatusRequest || isDepartmentStatusRequest
+    const isApprovalListRequest = url.pathname === "/approvals";
+    const isApprovalDecisionRequest = url.pathname === "/approvals/decision";
+    const isNotificationPublicKeyRequest = url.pathname === "/notifications/public-key";
+    const isNotificationStatusRequest = url.pathname === "/notifications/status";
+    const isNotificationSubscribeRequest = url.pathname === "/notifications/subscribe";
+    const validMethod = isConversationListRequest || isAgentStatusRequest || isDepartmentStatusRequest || isApprovalListRequest || isNotificationPublicKeyRequest || isNotificationStatusRequest
       ? request.method === "GET"
-      : isAgentTasksRequest || isDepartmentTasksRequest || isMemoryRequest || isProfileMemoryRequest
+      : isAgentTasksRequest || isDepartmentTasksRequest || isMemoryRequest || isProfileMemoryRequest || isApprovalDecisionRequest || isNotificationSubscribeRequest
         ? ["GET", "POST"].includes(request.method)
         : request.method === "POST";
-    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest) || !validMethod) {
+    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest && !isApprovalListRequest && !isApprovalDecisionRequest && !isNotificationPublicKeyRequest && !isNotificationStatusRequest && !isNotificationSubscribeRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 
@@ -300,15 +311,33 @@ export default {
       }
     }
 
+    if (isNotificationPublicKeyRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "D1 indisponível para configurar notificações." }, 503);
+      try { return json(await getVapidPublicKey(env)); }
+      catch (error) { console.error("JARVIS VAPID setup failed:", String(error?.message || error).slice(0, 120)); return json({ error: "Não foi possível preparar notificações." }, 503); }
+    }
+
+    if (isNotificationStatusRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "D1 indisponível para consultar notificações." }, 503);
+      try { return json(await getNotificationStatus(env)); }
+      catch { return json({ error: "Não foi possível consultar notificações." }, 503); }
+    }
+
+    if (isApprovalListRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "D1 indisponível para consultar aprovações." }, 503);
+      try { return json({ approvals: await listApprovals(env) }); }
+      catch (error) { console.error("JARVIS approvals list failed:", String(error?.message || error).slice(0, 120)); return json({ error: "Não foi possível consultar aprovações." }, 503); }
+    }
+
     if (isDepartmentTasksRequest && request.method === "GET") {
       if (!env.DB) return json({ error: "Filas dos departamentos indisponíveis: D1 não está conectado." }, 503);
       try {
         const departmentId = url.searchParams.get("department");
         if (departmentId && !DEPARTMENT_IDS.includes(departmentId)) return json({ error: "Departamento inválido." }, 400);
         const result = departmentId
-          ? await env.DB.prepare("SELECT id, department_id, title, status, attempts, model, result, created_at, updated_at, completed_at, last_error FROM jarvis_department_tasks WHERE department_id = ? ORDER BY created_at DESC LIMIT 30").bind(departmentId).all()
-          : await env.DB.prepare("SELECT id, department_id, title, status, attempts, model, result, created_at, updated_at, completed_at, last_error FROM jarvis_department_tasks ORDER BY created_at DESC LIMIT 40").all();
-        const tasks = await Promise.all((result.results || []).map(async task => ({ ...task, title: (await decryptArchiveValue(task.title, env)).value, result: task.result ? (await decryptArchiveValue(task.result, env)).value : null })));
+          ? await env.DB.prepare("SELECT t.id, t.department_id, t.title, t.status, t.attempts, t.model, t.result, t.created_at, t.updated_at, t.completed_at, t.last_error, a.status AS approval_status FROM jarvis_department_tasks t LEFT JOIN jarvis_approvals a ON a.task_id = t.id WHERE t.department_id = ? ORDER BY t.created_at DESC LIMIT 30").bind(departmentId).all()
+          : await env.DB.prepare("SELECT t.id, t.department_id, t.title, t.status, t.attempts, t.model, t.result, t.created_at, t.updated_at, t.completed_at, t.last_error, a.status AS approval_status FROM jarvis_department_tasks t LEFT JOIN jarvis_approvals a ON a.task_id = t.id ORDER BY t.created_at DESC LIMIT 40").all();
+        const tasks = await Promise.all((result.results || []).map(async task => ({ ...task, status: task.status === "needs_approval" && task.approval_status ? task.approval_status : task.status, title: (await decryptArchiveValue(task.title, env)).value, result: task.result ? (await decryptArchiveValue(task.result, env)).value : null })));
         return json({ tasks, count: tasks.length, limit: departmentId ? 30 : 40 });
       } catch (error) {
         console.error("JARVIS department task listing failed:", String(error?.message || error).slice(0, 160));
@@ -514,6 +543,26 @@ export default {
       return json({ error: "Envie um JSON válido." }, 400);
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "O corpo da requisição deve ser um objeto JSON." }, 400);
+
+    if (isNotificationSubscribeRequest && request.method === "POST") {
+      if (!env.DB) return json({ error: "D1 indisponível para salvar assinatura." }, 503);
+      try {
+        const result = await savePushSubscription(env, body.subscription);
+        return json(result, 201);
+      } catch (error) { return json({ error: String(error?.message || "Assinatura inválida.").slice(0, 160) }, 400); }
+    }
+
+
+    if (isApprovalDecisionRequest && request.method === "POST") {
+      if (!env.DB) return json({ error: "D1 indisponível para registrar decisão." }, 503);
+      try {
+        const result = await decideApproval(env, body.id, body.decision, body.note || "");
+        if (!result.updated) return json(result, result.reason === "not-found" ? 404 : 409);
+        return json(result);
+      } catch (error) { return json({ error: String(error?.message || "Decisão inválida.").slice(0, 160) }, 400); }
+    }
+
+
 
     if (isAgentTasksRequest && request.method === "POST") {
       if (!env.DB) return json({ error: "Fila de agentes indisponível: D1 não está conectado." }, 503);

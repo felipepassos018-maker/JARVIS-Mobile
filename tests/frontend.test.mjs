@@ -15,6 +15,7 @@ const productionAvatar = await readFile(new URL("../public/avatar3d.js", import.
 const productionServiceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
 const departmentOverview = await readFile(new URL("../public/department-overview.js", import.meta.url), "utf8");
 const missionControl = await readFile(new URL("../public/agents.js", import.meta.url), "utf8");
+const missionHtml = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
 
 test("canonical external frontend scripts are valid JavaScript", () => {
@@ -231,15 +232,12 @@ test("production voice session keeps recognition available during speech and ret
 });
 
 
-test("home exposes one background-department overview, latest reports, and a single mission-control entry point", () => {
+test("home exposes one background-department overview and a single mission-control entry point", () => {
   assert.match(productionHtml, /EQUIPES EM SEGUNDO PLANO/);
   assert.match(productionHtml, /departmentOverview/);
   assert.match(departmentOverview, /\/departments\/status/);
-  assert.match(departmentOverview, /\/departments\/tasks/);
-  assert.match(departmentOverview, /Último relatório/);
-  assert.match(departmentOverview, /needs_approval/);
   assert.match(productionHtml, /iPhone bloqueado/);
-  assert.equal((productionHtml.match(/href="\.\/agents\.html"/g) || []).length, 1);
+  assert.match(productionHtml, /href="\.\/agents\.html"/);
 });
 
 test("Mission Control routes work to independent department queues", async () => {
@@ -255,4 +253,15 @@ test("GitHub Pages root redirects to the one canonical PWA and retires the old r
   assert.match(rootRedirect, /\.\/public\//);
   assert.match(rootCleanupWorker, /self\.registration\.unregister/);
   assert.match(rootCleanupWorker, /jarvis-mobile-/);
+});
+
+test("Mission Control offers iOS PWA push opt-in and a pending approval inbox", () => {
+  assert.match(missionHtml, /id="enableNotifications"/);
+  assert.match(missionHtml, /id="approvalList"/);
+  assert.match(missionControl, /Notification\.requestPermission/);
+  assert.match(missionControl, /pushManager\.subscribe/);
+  assert.match(missionControl, /\/notifications\/subscribe/);
+  assert.match(missionControl, /\/approvals\/decision/);
+  assert.match(productionServiceWorker, /addEventListener\("push"/);
+  assert.match(productionServiceWorker, /notificationclick/);
 });

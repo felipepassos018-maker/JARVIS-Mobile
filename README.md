@@ -78,3 +78,11 @@ A rota `/health` informa booleanos de configuração (`aiConfigured`, `ptBrVoice
 - The current Worker has no public-web search connector or GitHub write integration. The Revenue department must report live opportunity research as blocked until a permitted research connector is implemented; neither department may invent external verification.
 - Mission Control and the home overview are read-only monitoring surfaces. They are not required for scheduled execution.
 - Migration `0005_independent_departments.sql` is applied by the existing Worker deployment workflow before publishing the Worker.
+
+
+## Push notifications and approvals (implementation in review)
+- The owner can opt in to Web Push from Mission Control after installing the PWA on the iPhone Home Screen and granting notification permission.
+- VAPID private keys, push subscriptions and approval payloads are encrypted before storage in D1. Push messages contain only a generic alert; sensitive approval details remain behind owner authentication.
+- A department may emit `[[JARVIS_APPROVAL_REQUEST]]` with a one-line JSON payload. The Worker records a pending approval and sends a push alert to subscribed devices.
+- Approving or rejecting records the owner's decision only. It does not automatically send a message, submit an application, publish code, spend money or execute any external action.
+- Push delivery is best-effort and depends on the iOS PWA installation, notification permission and the push provider.

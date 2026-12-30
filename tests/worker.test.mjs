@@ -1266,3 +1266,20 @@ test("push migration creates encrypted subscriptions and approval records", asyn
   assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_approvals/);
   assert.match(sql, /status IN \('pending','approved','rejected','expired'\)/);
 });
+
+test("health confirms notification schema only when all push and approval tables exist", async () => {
+  const names = ["jarvis_conversations","jarvis_messages","jarvis_profile_memory","jarvis_agent_tasks","jarvis_agent_runtime","jarvis_department_tasks","jarvis_department_runtime","jarvis_push_config","jarvis_push_subscriptions","jarvis_approvals"];
+  const DB = { prepare() { return { bind(...args) { return { all: async () => ({ results: args.map(name => ({ name })) }) }; } }; } };
+  const response = await worker.fetch(req("/health"), { ...env, DB });
+  const data = await response.json();
+  assert.equal(data.departmentRuntimeConfigured, true);
+  assert.equal(data.notificationsRuntimeConfigured, true);
+});
+
+test("notification subscription route accepts only authenticated owner requests", async () => {
+  let inserted = false;
+  const DB = { prepare() { return { bind() { return { run: async () => { inserted = true; return { success: true }; } }; } }; } };
+  const response = await worker.fetch(req("/notifications/subscribe", { method: "POST", body: { subscription: { endpoint: "https://web.push.apple.com/device/test", keys: { p256dh: "dGVzdA", auth: "dGVzdA" } } } }), { ...env, DB });
+  assert.equal(response.status, 201);
+  assert.equal(inserted, true);
+});

@@ -5,6 +5,7 @@ const source = await readFile(new URL("../cloudflare/worker.js", import.meta.url
 const worker = (await import(new URL("../cloudflare/worker.js", import.meta.url))).default;
 const { runAgentCycle } = await import(new URL("../cloudflare/agent-runtime.js", import.meta.url));
 const { runDepartmentCycle } = await import(new URL("../cloudflare/department-runtime.js", import.meta.url));
+const { getVapidPublicKey, savePushSubscription, createApprovalFromOutput, listApprovals, decideApproval } = await import(new URL("../cloudflare/notification-runtime.js", import.meta.url));
 const secret = "test-only-secret";
 const env = { JARVIS_ACCESS_KEY: secret, AI: { run: async () => ({ response: "Resposta de teste." }) } };
 const req = (path, {method="GET",body,headers={}}={}) => new Request("https://jarvis.test"+path,{method,headers:{...(body===undefined?{}:{"Content-Type":"application/json","Authorization":"Bearer "+secret}),...headers},body:body===undefined?undefined:typeof body==="string"?body:JSON.stringify(body)});
@@ -1187,4 +1188,81 @@ test("department runtime executes and encrypts a task within its own queue", asy
   const completion = writes.find(item => item.sql.includes("SET status = 'succeeded'"));
   assert.ok(completion);
   assert.match(completion.args[0], /^jenc:v1:/);
+});
+
+test("VAPID public key is generated while the private JWK is encrypted in D1", async () => {
+  let saved = null;
+  const DB = { prepare(sql) {
+    return {
+      first: async () => saved,
+      bind(...args) { return {
+        run: async () => { saved = { id: "vapid", public_key: args[0], private_key: args[1] }; return { success: true }; },
+        first: async () => saved
+      }; }
+    };
+  } };
+  const result = await getVapidPublicKey({ ...env, DB });
+  assert.equal(result.publicKey.length, 87);
+  assert.match(saved.private_key, /^jenc:v1:/);
+  assert.doesNotMatch(JSON.stringify(saved), /test-only-secret/);
+});
+
+test("Web Push accepts Apple endpoints and rejects arbitrary external endpoints", async () => {
+  let stored = null;
+  const DB = { prepare(sql) { return { bind(...args) { return { run: async () => { stored = args; return { success: true }; } }; } }; } };
+  const subscription = { endpoint: "https://web.push.apple.com/device/test", keys: { p256dh: "dGVzdA", auth: "dGVzdA" } };
+  const result = await savePushSubscription({ ...env, DB }, subscription);
+  assert.equal(result.subscribed, true);
+  assert.match(stored[2], /^jenc:v1:/);
+  await assert.rejects(() => savePushSubscription({ ...env, DB }, { ...subscription, endpoint: "https://attacker.example/collect" }), /não permitido/);
+});
+
+test("approval marker creates an encrypted approval record and owner decisions are recorded", async () => {
+  const rows = new Map();
+  const DB = { prepare(sql) {
+    return {
+      all: async () => ({ results: [] }),
+      bind(...args) { return {
+        run: async () => {
+          if (sql.includes("INSERT INTO jarvis_approvals")) rows.set(args[0], { id: args[0], department_id: args[1], task_id: args[2], payload: args[3], status: "pending", created_at: args[4], updated_at: args[5] });
+          if (sql.includes("UPDATE jarvis_approvals")) { const row=rows.get(args[4]); if(row){row.status=args[0];row.decided_at=args[2];row.updated_at=args[3];} }
+          return { success: true };
+        },
+        first: async () => {
+          if (sql.includes("SELECT id FROM jarvis_approvals")) return [...rows.values()].find(row=>row.task_id===args[0]) || null;
+          if (sql.includes("SELECT id, status FROM jarvis_approvals")) return rows.get(args[0]) || null;
+          return null;
+        }
+      }; }
+    };
+  } };
+  const output = 'Relatório preparado.\n[[JARVIS_APPROVAL_REQUEST]]{"title":"Aprovar envio","summary":"Enviar uma candidatura exige sua autorização.","actionKind":"external-message","details":"Rascunho pronto; nenhuma mensagem foi enviada."}';
+  const created = await createApprovalFromOutput({ ...env, DB }, "revenue", "task-approval-123", output);
+  assert.ok(created?.id);
+  const listed = await listApprovals({ ...env, DB });
+  assert.equal(listed[0].title, "Aprovar envio");
+  assert.equal(listed[0].status, "pending");
+  const decision = await decideApproval({ ...env, DB }, created.id, "approved", "Autorizado para próxima etapa.");
+  assert.equal(decision.updated, true);
+  assert.equal(decision.status, "approved");
+  assert.equal((await decideApproval({ ...env, DB }, created.id, "rejected")).reason, "already-decided");
+});
+
+test("notification and approval endpoints require owner authentication", async () => {
+  assert.equal((await worker.fetch(new Request("https://jarvis.test/notifications/status"), env)).status, 401);
+  assert.equal((await worker.fetch(new Request("https://jarvis.test/approvals"), env)).status, 401);
+});
+
+test("health reports notification schema unavailable before migration 0006", async () => {
+  const response = await worker.fetch(req("/health"), env);
+  const data = await response.json();
+  assert.equal(data.notificationsRuntimeConfigured, false);
+});
+
+test("push migration creates encrypted subscriptions and approval records", async () => {
+  const sql = await readFile(new URL("../migrations/0006_push_and_approvals.sql", import.meta.url), "utf8");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_push_config/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_push_subscriptions/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_approvals/);
+  assert.match(sql, /status IN \('pending','approved','rejected','expired'\)/);
 });

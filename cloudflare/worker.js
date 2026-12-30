@@ -555,7 +555,7 @@ export default {
         await env.DB.prepare("INSERT INTO jarvis_department_tasks (id, department_id, title, prompt, status, attempts, idempotency_key, created_at, updated_at) VALUES (?, ?, ?, ?, 'queued', 0, ?, ?, ?) ON CONFLICT(idempotency_key) DO NOTHING")
           .bind(id, departmentId, encryptedTitle, encryptedPrompt, idempotencyKey, now, now).run();
         const task = await env.DB.prepare("SELECT id, department_id, status, created_at FROM jarvis_department_tasks WHERE idempotency_key = ?").bind(idempotencyKey).first();
-        return json({ accepted: true, task: { ...task, title, departmentLabel: DEPARTMENT_LABELS[departmentId] }, execution: "next-five-minute-department-cycle" }, 202);
+        return json({ accepted: true, task: { ...task, departmentId, title, departmentLabel: DEPARTMENT_LABELS[departmentId] }, execution: "next-five-minute-department-cycle" }, 202);
       } catch (error) {
         console.error("JARVIS department task enqueue failed:", String(error?.message || error).slice(0, 160));
         return json({ error: "Não foi possível adicionar a tarefa à fila do departamento." }, 503);

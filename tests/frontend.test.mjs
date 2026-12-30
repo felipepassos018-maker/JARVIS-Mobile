@@ -234,7 +234,7 @@ test("production voice session keeps recognition available during speech and ret
 test("home exposes one background-department overview and a single mission-control entry point", () => {
   assert.match(productionHtml, /EQUIPES EM SEGUNDO PLANO/);
   assert.match(productionHtml, /departmentOverview/);
-  assert.match(productionHtml, /\/departments\/status/);
+  assert.match(departmentOverview, /\/departments\/status/);
   assert.match(productionHtml, /iPhone bloqueado/);
   assert.match(productionHtml, /href="\.\/agents\.html"/);
 });
@@ -244,8 +244,8 @@ test("Mission Control routes work to independent department queues", async () =>
   assert.match(mission, /id="department"/);
   assert.match(mission, /Equipe de Receita/);
   assert.match(mission, /Equipe Técnica/);
-  assert.match(mission, /\/departments\/tasks/);
-  assert.match(mission, /\/departments\/status/);
+  assert.match(missionControl, /\/departments\/tasks/);
+  assert.match(missionControl, /\/departments\/status/);
 });
 
 test("GitHub Pages root redirects to the one canonical PWA and retires the old root cache", () => {

@@ -74,10 +74,14 @@ jobs:
             persistentMemoryConfigured: true,
             profileMemoryConfigured: true,
             memoryPersistenceAvailable: true,
-            memoryPersistenceStatus: "owner-conversation-api-ready"
+            memoryPersistenceStatus: "owner-conversation-api-ready",
+            departmentRuntimeConfigured: true
           };
           for (const [key, value] of Object.entries(required)) {
             if (health[key] !== value) throw new Error(`Health check ${key}: expected ${value}, received ${health[key]}`);
+          }
+          if (!Array.isArray(health.independentDepartments) || !["revenue", "engineering"].every(team => health.independentDepartments.includes(team))) {
+            throw new Error("Health check independentDepartments: expected revenue and engineering queues to be ready.");
           }
           const appResponse = await fetch(process.env.WORKER_URL + "/");
           if (!appResponse.ok) throw new Error(`Worker app returned HTTP ${appResponse.status}`);

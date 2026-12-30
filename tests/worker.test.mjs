@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 const worker = (await import(new URL("../cloudflare/worker.js", import.meta.url))).default;
 const { runAgentCycle } = await import(new URL("../cloudflare/agent-runtime.js", import.meta.url));
+const { runDepartmentCycle } = await import(new URL("../cloudflare/department-runtime.js", import.meta.url));
 const secret = "test-only-secret";
 const env = { JARVIS_ACCESS_KEY: secret, AI: { run: async () => ({ response: "Resposta de teste." }) } };
 const req = (path, {method="GET",body,headers={}}={}) => new Request("https://jarvis.test"+path,{method,headers:{...(body===undefined?{}:{"Content-Type":"application/json","Authorization":"Bearer "+secret}),...headers},body:body===undefined?undefined:typeof body==="string"?body:JSON.stringify(body)});
@@ -21,18 +22,18 @@ test("new history facts override stale local memory",async()=>{const r=await wor
 test("normalizes Workers AI response",async()=>{const r=await worker.fetch(req("/chat",{method:"POST",body:{messages:[{role:"user",content:"Responda teste."}]}}),env);const d=await r.json();assert.equal(r.status,200);assert.equal(d.reply,"Resposta de teste.")});
 test("does not expose provider exception details",async()=>{const e={...env,AI:{run:async()=>{throw new Error("private provider detail")}}};const r=await worker.fetch(req("/chat",{method:"POST",body:{messages:[{role:"user",content:"teste"}]}}),e);const d=await r.json();assert.equal(r.status,502);assert.doesNotMatch(JSON.stringify(d),/private provider detail/)});
 
-test("PWA inline JavaScript parses", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
-  assert.ok(scripts.length > 0, "index.html must contain an application script");
-  for (const script of scripts) assert.doesNotThrow(() => new Function(script));
+test("canonical PWA external scripts parse", async () => {
+  for (const path of ["app.js", "avatar3d.js", "department-overview.js", "agents.js"]) {
+    const source = await readFile(new URL("../public/" + path, import.meta.url), "utf8");
+    assert.doesNotThrow(() => new Function(source), path + " must parse");
+  }
 });
 test("service worker JavaScript parses", async () => {
-  const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  const source = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.doesNotThrow(() => new Function(source));
 });
 test("PWA manifest is valid JSON", async () => {
-  const manifest = await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8");
+  const manifest = await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8");
   const data = JSON.parse(manifest);
   assert.equal(data.name, "J.A.R.V.I.S. Mobile");
   assert.ok(data.start_url);
@@ -72,7 +73,7 @@ test("reasoning-only model output is never exposed as the answer", async () => {
   assert.doesNotMatch(JSON.stringify(d), /internal reasoning must stay hidden/);
 });
 test("frontend builds a bounded request body", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   const match = html.match(/function buildRequestBody\(\)\{[\s\S]*?\}\nlet requestBusy=false;/);
   assert.ok(match, "request body builder must exist before request lock");
   assert.match(match[0], /byteLength/);
@@ -80,43 +81,43 @@ test("frontend builds a bounded request body", async () => {
 });
 
 test("frontend exposes a real core health check", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   assert.match(html, /async function checkCoreHealth\(\)/);
   assert.match(html, /API_URL\.replace/);
   assert.match(html, /NÚCLEO OFFLINE/);
   assert.match(html, /checkCoreHealth\(\)/);
 });
 test("frontend reports timeout errors clearly", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   assert.match(html, /Tempo esgotado \(90 s\)/);
 });
 test("notes storage failure is handled without breaking the UI", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   assert.match(html, /armazenamento deste navegador pode estar cheio ou bloqueado/);
 });
 
 test("automatic voice does not speak the temporary thinking message", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   assert.match(html, /if\(autoVoice&&!\/\^Consultando o núcleo\/i\.test\(t\)\)/);
 });
 
 test("voice interface uses one JARVIS identity, visible transcript, and iOS-compatible neural playback", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   assert.match(html, /Perfil vocal único J\.A\.R\.V\.I\.S\./);
   assert.doesNotMatch(html, /id="voiceChoice"|jarvis_voice_choice/);
-  assert.match(html, /new Audio\(activeAudioUrl\)/);
+  assert.match(html, /audioContext\.decodeAudioData/);
   assert.match(html, /language:'pt-BR'/);
   assert.match(html, /id="voiceTranscript"/);
   assert.match(html, /voice-session \.hero #voiceTranscript/);
 });
 test("AI requests expose a processing state in the core", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   assert.match(html, /core\.classList\.add\('thinking'\)/);
   assert.match(html, /PROCESSING/);
   assert.match(html, /core\.classList\.remove\('thinking'\)/);
 });
 test("new user input cancels ongoing speech before processing", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   assert.match(html, /requestBusy=true;if\('speechSynthesis'in window\)speechSynthesis\.cancel\(\)/);
 });
 
@@ -125,7 +126,7 @@ test("new user input cancels ongoing speech before processing", async () => {
 
 
 test("frontend stores the private access key only in tab-scoped session storage", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   assert.match(html, /sessionStorage\.getItem\("jarvis_access_key_session"\)/);
   assert.match(html, /sessionStorage\.setItem\("jarvis_access_key_session",key\)/);
   assert.doesNotMatch(html, /localStorage\.setItem\("jarvis_access_key"/);
@@ -894,11 +895,12 @@ test("agent runtime status advertises the deployed three-task concurrency limit"
 
 test("mission control page is linked from the home screen and uses protected task APIs", async () => {
   const page = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
-  const home = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const missionScript = await readFile(new URL("../public/agents.js", import.meta.url), "utf8");
+  const home = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   assert.match(home, /href="\.\/agents\.html"/);
-  assert.match(page, /\/agents\/status/);
-  assert.match(page, /\/agents\/tasks/);
-  assert.match(page, /credentials:'same-origin'/);
+  assert.match(missionScript, /\/departments\/status/);
+  assert.match(missionScript, /\/departments\/tasks/);
+  assert.match(missionScript, /credentials:'same-origin'/);
   assert.match(page, /Adicionar à fila segura/);
 });
 
@@ -1085,6 +1087,104 @@ test("scheduled agent runtime processes up to three distinct tasks concurrently 
 test("GitHub Pages frontend routes core API traffic to the Cloudflare Worker", async () => {
   const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   const mission = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
+  const missionScript = await readFile(new URL("../public/agents.js", import.meta.url), "utf8");
   assert.ok(app.includes('API_URL="https://jarvis-core-api.felipepassos018.workers.dev/chat"'));
-  assert.ok(mission.includes('API="https://jarvis-core-api.felipepassos018.workers.dev"'));
+  assert.ok(missionScript.includes('API="https://jarvis-core-api.felipepassos018.workers.dev"'));
+});
+
+
+test("department status endpoint exposes two separate server-side teams", async () => {
+  const DB = { prepare(sql) { const result = sql.includes("jarvis_department_runtime") ? { results: [
+    { department_id: "revenue", last_status: "idle", last_tick_at: "2026-12-30T00:00:00.000Z" },
+    { department_id: "engineering", last_status: "succeeded", last_tick_at: "2026-12-30T00:05:00.000Z" }
+  ] } : { results: [] }; return { all: async () => result, bind() { return { all: async () => result }; } }; } };
+  const response = await worker.fetch(req("/departments/status", { headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.departments.revenue.label, "Equipe de Receita");
+  assert.equal(data.departments.engineering.label, "Equipe Técnica");
+  assert.equal(data.executionModel, "shared-workers-ai-with-independent-department-queues");
+});
+
+test("department task API validates team ownership and encrypts queued task content", async () => {
+  let inserted = false;
+  let encryptedTitle = "";
+  let encryptedPrompt = "";
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { if (sql.includes("INSERT INTO jarvis_department_tasks")) { inserted = true; encryptedTitle = args[2]; encryptedPrompt = args[3]; } return { success: true }; },
+    first: async () => ({ id: "dept-task-1", department_id: "revenue", status: "queued", created_at: "2026-12-30T00:00:00.000Z" })
+  }; } }; } };
+  const invalid = await worker.fetch(req("/departments/tasks", { method: "POST", body: { departmentId: "sales", title: "Lead", prompt: "Buscar clientes", idempotencyKey: "mission-invalid-001" } }), { ...env, DB });
+  assert.equal(invalid.status, 400);
+  const response = await worker.fetch(req("/departments/tasks", { method: "POST", body: { departmentId: "revenue", title: "Auditar oferta", prompt: "Revisar a oferta aprovada sem enviar mensagens.", idempotencyKey: "mission-revenue-001" } }), { ...env, DB });
+  const data = await response.json();
+  assert.equal(response.status, 202);
+  assert.equal(data.task.departmentId, "revenue");
+  assert.equal(inserted, true);
+  assert.match(encryptedTitle, /^jenc:v1:/);
+  assert.match(encryptedPrompt, /^jenc:v1:/);
+});
+
+test("five-minute scheduler seeds and runs both independent department cycles", async () => {
+  const statements = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { statements.push({ sql, args }); return { success: true }; },
+    first: async () => null,
+    all: async () => ({ results: [] })
+  }; } }; } };
+  const pending = [];
+  await worker.scheduled({}, { ...env, DB }, { waitUntil(promise) { pending.push(promise); } });
+  assert.equal(pending.length, 1);
+  await Promise.all(pending);
+  const seeds = statements.filter(item => item.sql.includes("INSERT INTO jarvis_department_tasks"));
+  assert.equal(seeds.length, 2);
+  assert.deepEqual(seeds.map(item => item.args[1]).sort(), ["engineering", "revenue"]);
+  const heartbeats = statements.filter(item => item.sql.includes("INSERT INTO jarvis_department_runtime"));
+  assert.equal(heartbeats.length, 2);
+});
+
+test("department migration creates isolated queues and per-team runtime state", async () => {
+  const sql = await readFile(new URL("../migrations/0005_independent_departments.sql", import.meta.url), "utf8");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_department_tasks/);
+  assert.match(sql, /department_id IN \('revenue','engineering'\)/);
+  assert.match(sql, /idempotency_key TEXT NOT NULL UNIQUE/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_department_runtime/);
+});
+
+test("health does not claim department queues before migration is present", async () => {
+  const response = await worker.fetch(req("/health"), env);
+  const data = await response.json();
+  assert.equal(data.departmentRuntimeConfigured, false);
+  assert.deepEqual(data.independentDepartments, []);
+});
+
+test("department task and status endpoints require owner authentication", async () => {
+  const response = await worker.fetch(new Request("https://jarvis.test/departments/status"), env);
+  assert.equal(response.status, 401);
+});
+
+test("department runtime executes and encrypts a task within its own queue", async () => {
+  const enc = async value => {
+    const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("JARVIS-D1-ARCHIVE-ENCRYPTION-V1:" + secret));
+    const key = await crypto.subtle.importKey("raw", material, { name: "AES-GCM" }, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const bytes = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+    return "jenc:v1:" + Buffer.from(iv).toString("base64") + ":" + Buffer.from(bytes).toString("base64");
+  };
+  const task = { id: "revenue-task-1", title: await enc("Revisar oferta"), prompt: await enc("Avalie a oferta sem inventar clientes."), attempts: 1 };
+  const writes = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    first: async () => sql.includes("SELECT id FROM jarvis_department_tasks WHERE idempotency_key") ? { id: "daily-existing" } : sql.includes("RETURNING id, title, prompt") ? task : null,
+    all: async () => ({ results: [] }),
+    run: async () => { writes.push({ sql, args }); return { success: true }; }
+  }; } }; } };
+  const models = [];
+  const result = await runDepartmentCycle({ ...env, DB, AI: { run: async model => { models.push(model); return { response: "Relatório preparado com limitações registradas." }; } } }, "revenue", { now: new Date("2026-12-30T12:00:00.000Z") });
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.departmentId, "revenue");
+  assert.equal(models.length, 1);
+  assert.ok(writes.some(item => item.sql.includes("INSERT INTO jarvis_department_runtime")));
+  const completion = writes.find(item => item.sql.includes("SET status = 'succeeded'"));
+  assert.ok(completion);
+  assert.match(completion.args[0], /^jenc:v1:/);
 });

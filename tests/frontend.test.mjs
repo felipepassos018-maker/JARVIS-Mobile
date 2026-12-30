@@ -2,24 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+const rootRedirect = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const rootCleanupWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
-const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
-const avatar3d = await readFile(new URL("../avatar3d.js", import.meta.url), "utf8");
+const serviceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+const avatar3d = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
 const productionHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const productionApp = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
 const productionStyles = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");
 const productionAvatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
 const productionServiceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
-const manifest = JSON.parse(await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
+const departmentOverview = await readFile(new URL("../public/department-overview.js", import.meta.url), "utf8");
+const missionControl = await readFile(new URL("../public/agents.js", import.meta.url), "utf8");
+const manifest = JSON.parse(await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
 
-test("all inline frontend scripts are valid JavaScript", () => {
-  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
-    .map(match => match[1].trim())
-    .filter(Boolean);
-  assert.ok(scripts.length > 0, "expected at least one inline script");
-  for (const [index, source] of scripts.entries()) {
-    assert.doesNotThrow(() => new Function(source), `inline script ${index + 1} must parse`);
+test("canonical external frontend scripts are valid JavaScript", () => {
+  for (const [index, source] of [productionApp, productionAvatar, departmentOverview, missionControl].entries()) {
+    assert.doesNotThrow(() => new Function(source), `frontend script ${index + 1} must parse`);
   }
 });
 
@@ -31,7 +31,7 @@ test("PWA manifest is valid and declares the expected app identity", async () =>
   assert.ok(manifest.icons?.length);
   for (const icon of manifest.icons) {
     assert.ok(icon.src);
-    await readFile(new URL(`../${icon.src.replace(/^\.\//, "")}`, import.meta.url));
+    await readFile(new URL(`../public/${icon.src.replace(/^\.\//, "")}`, import.meta.url));
   }
 });
 
@@ -70,7 +70,7 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v31/);
+  assert.match(serviceWorker, /jarvis-mobile-v33/);
   assert.ok(html.includes("RELEASE 2.0"));
   assert.match(html, /O que você lembra/);
 });
@@ -90,14 +90,15 @@ test("JARVIS uses one consistent voice profile instead of a distracting device v
 
 test("frontend diagnoses missing JARVIS session key and missing Portuguese TTS secret", () => {
   assert.match(html, /Voz neural pendente: falta DEEPGRAM_API_KEY/);
-  assert.match(html, /Digite a mesma JARVIS_ACCESS_KEY configurada no Cloudflare/);
+  assert.match(html, /sessionStorage\.getItem\("jarvis_access_key_session"\)/);
+  assert.match(html, /Aguardando autenticação privada do núcleo/);
 });
 test("voice playback prefers protected Brazilian neural TTS and uses iOS-compatible audio playback", () => {
-  assert.match(html, /API_URL\.replace\('\/chat','\/speak'\)/);
-  assert.match(html, /'Authorization':'Bearer '\+key/);
+  assert.ok(html.includes("API_URL.replace('/chat','/speak')"));
+  assert.ok(html.includes("'Authorization':'Bearer '+key"));
   assert.match(html, /language:'pt-BR'/);
-  assert.match(html, /new Audio\(activeAudioUrl\)/);
-  assert.match(html, /await audio\.play\(\)/);
+  assert.match(html, /audioContext\.decodeAudioData/);
+  assert.match(html, /source\.start\(0\)/);
   assert.match(html, /function unlockAudio\(\)/);
   assert.match(html, /Usando contingência local do iPhone/);
   assert.match(html, /id="voiceTranscript"/);
@@ -106,6 +107,8 @@ test("voice playback prefers protected Brazilian neural TTS and uses iOS-compati
 
 
 test("release 1.7 renders a procedural 3D face with WebGL and keeps the SVG fallback", () => {
+
+
   assert.match(html, /id="avatar3d"/);
   assert.match(html, /avatar3d\.js/);
   assert.match(avatar3d, /getContext\("webgl"/);
@@ -129,7 +132,7 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v31/);
+  assert.match(serviceWorker, /jarvis-mobile-v33/);
 });
 
 
@@ -147,7 +150,7 @@ test("release 1.5 hologram includes lip sync, blink, and continuous voice sessio
 
 
 test("Income Studio exists and is linked from the main PWA", async () => {
-  const income = await readFile(new URL("../income-studio.html", import.meta.url), "utf8");
+  const income = await readFile(new URL("../public/income-studio.html", import.meta.url), "utf8");
   assert.match(html, /href="\.\/income-studio\.html"/);
   assert.match(income, /id="makeOffer"/);
   assert.match(income, /id="saveLead"/);
@@ -160,7 +163,7 @@ test("Income Studio exists and is linked from the main PWA", async () => {
 });
 
 test("Income Studio is cached and release is versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v31/);
+  assert.match(serviceWorker, /jarvis-mobile-v33/);
   assert.ok(serviceWorker.includes("income-studio.html"));
   assert.ok(html.includes("RELEASE 2.0"));
 });
@@ -176,7 +179,7 @@ test("release 2.0 renders a reactive neural core for listening, thinking, and sp
   assert.match(html, /@keyframes neuralVoice/);
   assert.match(html, /Núcleo neural holográfico e reativo/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v31/);
+  assert.match(serviceWorker, /jarvis-mobile-v33/);
 });
 
 
@@ -184,13 +187,12 @@ test("voice session keeps listening during neural playback and supports barge-in
   assert.match(html, /function interruptSpeechForBargeIn\(\)/);
   assert.match(html, /if\(!voiceSessionActive\|\|requestBusy\)return/);
   assert.match(html, /if\(core\.classList\.contains\('speaking'\)\)interruptSpeechForBargeIn\(\)/);
-  assert.match(html, /if\(voiceSessionActive&&!requestBusy\)scheduleVoiceCapture\(500\)/);
+  assert.match(html, /if\(voiceSessionActive\)scheduleVoiceCapture\(500\)/);
 });
 
 test("authentication errors distinguish an unconfigured session from an unavailable AI core", () => {
-  assert.match(html, /esta sessão do aplicativo ainda não foi autenticada/);
+  assert.match(html, /Autenticação do núcleo indisponível/);
   assert.match(html, /Chave da sessão recusada/);
-  assert.match(html, /document\.querySelector\('\.secure-settings'\)\.open=true/);
 });
 
 
@@ -215,7 +217,7 @@ test("Cloudflare production hologram is head-only and refreshes the PWA cache", 
   assert.match(productionAvatar, /canvas\.hidden=true/);
   assert.doesNotMatch(productionHtml, /M180 385 L180 414/);
   assert.match(productionStyles, /#avatar3d\{display:none!important\}/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v32/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v33/);
 });
 
 
@@ -225,5 +227,29 @@ test("production voice session keeps recognition available during speech and ret
   assert.match(productionApp, /if\(interim\.trim\(\)&&voiceSessionActive&&core\.classList\.contains\('speaking'\)\)\{touchVoiceSession\(\);interruptSpeechForBargeIn\(\)/);
   assert.match(productionApp, /if\(voiceSessionActive\)scheduleVoiceCapture\(500\);/);
   assert.match(productionStyles, /\.holo-face\{filter:grayscale\(1\)/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v32/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v33/);
+});
+
+
+test("home exposes one background-department overview and a single mission-control entry point", () => {
+  assert.match(productionHtml, /EQUIPES EM SEGUNDO PLANO/);
+  assert.match(productionHtml, /departmentOverview/);
+  assert.match(departmentOverview, /\/departments\/status/);
+  assert.match(productionHtml, /iPhone bloqueado/);
+  assert.match(productionHtml, /href="\.\/agents\.html"/);
+});
+
+test("Mission Control routes work to independent department queues", async () => {
+  const mission = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
+  assert.match(mission, /id="department"/);
+  assert.match(mission, /Equipe de Receita/);
+  assert.match(mission, /Equipe Técnica/);
+  assert.match(missionControl, /\/departments\/tasks/);
+  assert.match(missionControl, /\/departments\/status/);
+});
+
+test("GitHub Pages root redirects to the one canonical PWA and retires the old root cache", () => {
+  assert.match(rootRedirect, /\.\/public\//);
+  assert.match(rootCleanupWorker, /self\.registration\.unregister/);
+  assert.match(rootCleanupWorker, /jarvis-mobile-/);
 });

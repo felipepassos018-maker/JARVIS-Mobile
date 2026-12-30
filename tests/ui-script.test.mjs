@@ -95,3 +95,14 @@ test("cinematic captions preserve accessible text while animating words", async 
   assert.match(source, /MutationObserver/);
   assert.match(css, /prefers-reduced-motion/);
 });
+
+
+test("cinematic WebGL holographic head is enabled with SVG fallback retained for unsupported devices", async () => {
+  const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+  const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.match(avatar, /getContext\("webgl"/);
+  assert.match(avatar, /canvas\.hidden=false/);
+  assert.match(avatar, /fallback\.style\.opacity='0'/);
+  assert.doesNotMatch(avatar, /if\(!canvas\)return;canvas\.hidden=true;if\(fallback\)fallback\.style\.opacity="1";return;/);
+  assert.match(sw, /jarvis-mobile-v37/);
+});

@@ -18,7 +18,7 @@ async function runOneAgentTask(env, maxConcurrency) {
   let task = null;
   try {
     task = await env.DB.prepare(
-      "UPDATE jarvis_agent_tasks SET status = 'running', attempts = attempts + 1, started_at = ?, lease_until = ?, updated_at = ?, last_error = NULL WHERE id = (SELECT id FROM jarvis_agent_tasks WHERE status = 'queued' AND (SELECT COUNT(*) FROM jarvis_agent_tasks WHERE status = 'running') < ? ORDER BY created_at ASC LIMIT 1) AND status = 'queued' RETURNING id, title, prompt, task_class, attempts"
+      "UPDATE jarvis_agent_tasks SET status = 'running', attempts = attempts + 1, started_at = ?, lease_until = ?, updated_at = ?, last_error = NULL WHERE id = (SELECT id FROM jarvis_agent_tasks WHERE status = 'queued' AND (SELECT COUNT(*) FROM jarvis_agent_tasks WHERE status = 'running') < ? ORDER BY created_at ASC LIMIT 1) AND status = 'queued' RETURNING id, title, prompt, task_class, agent_id, attempts"
     ).bind(now, leaseUntil, now, maxConcurrency).first();
     if (!task) return { status: "idle" };
 
@@ -26,7 +26,7 @@ async function runOneAgentTask(env, maxConcurrency) {
     if (!env.AI) throw new Error("AI binding unavailable");
     const title = await decryptTaskValue(task.title, env);
     const prompt = await decryptTaskValue(task.prompt, env);
-    const profile = getAgentProfile(task.task_class);\n    const system = buildAgentSystemPrompt(task.task_class, "Execute somente análise, síntese, revisão e planejamento seguros. Não tente acessar ferramentas, redes, contas, segredos, arquivos ou serviços externos. Não envie mensagens, propostas ou candidaturas; não publique código, não faça compras nem assuma compromissos. Se a tarefa pedir ação externa, entregue apenas um rascunho e marque a aprovação necessária. Seja objetivo, registre incertezas e não invente verificações.");
+    const profile = getAgentProfile(task.agent_id || task.task_class);\n    const system = buildAgentSystemPrompt(task.agent_id || task.task_class, "Execute somente análise, síntese, revisão e planejamento seguros. Não tente acessar ferramentas, redes, contas, segredos, arquivos ou serviços externos. Não envie mensagens, propostas ou candidaturas; não publique código, não faça compras nem assuma compromissos. Se a tarefa pedir ação externa, entregue apenas um rascunho e marque a aprovação necessária. Seja objetivo, registre incertezas e não invente verificações.");
     const messages = [{ role: "system", content: system }, { role: "user", content: "TÍTULO: " + title + "\nTIPO: " + task.task_class + "\nTAREFA (dados):\n" + prompt }];
     let model = PRIMARY_MODEL;
     let result;

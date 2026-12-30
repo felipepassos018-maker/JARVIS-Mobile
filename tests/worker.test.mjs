@@ -1085,6 +1085,6 @@ test("scheduled agent runtime processes up to three distinct tasks concurrently 
 test("GitHub Pages frontend routes core API traffic to the Cloudflare Worker", async () => {
   const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   const mission = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
-  assert.match(app, /API_URL="https:\/\/jarvis-core-api\\.felipepassos018\\.workers\\.dev\/chat"/);
-  assert.match(mission, /API="https:\/\/jarvis-core-api\\.felipepassos018\\.workers\\.dev"/);
+  assert.ok(app.includes('API_URL="https://jarvis-core-api.felipepassos018.workers.dev/chat"'));
+  assert.ok(mission.includes('API="https://jarvis-core-api.felipepassos018.workers.dev"'));
 });

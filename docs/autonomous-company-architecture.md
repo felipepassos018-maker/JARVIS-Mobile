@@ -6,7 +6,7 @@ Status: especificação de engenharia; não representa funcionalidades já impla
 
 O proprietário é o CEO e autoridade final. J.A.R.V.I.S. é o diretor operacional/orquestrador. Os agentes são equipes internas especializadas que recebem missões, colaboram por contratos de tarefa, devolvem evidências e escalam decisões que excedam suas permissões.
 
-O objetivo é criar uma operação digital progressiva, começando por serviços e trabalhos digitais de baixo custo e baixo risco, reinvestindo somente receitas efetivamente recebidas e mediante autorização do CEO.
+O objetivo é criar uma operação digital progressiva que cumpra duas frentes simultâneas: (1) gerar caixa para atender à necessidade imediata de renda do CEO e financiar a construção da empresa; (2) fortalecer produto, processos, ativos e novas linhas de receita para crescimento sustentável. A renda diária é uma meta operacional prioritária e recorrente — o sistema deve procurar, qualificar e preparar oportunidades todos os dias —, mas não pode ser apresentada como garantida, pois depende de demanda, contratação, entrega e pagamento de terceiros. Só receitas efetivamente recebidas contam como caixa. Reinvestimentos ocorrem apenas a partir de saldo real e mediante autorização do CEO.
 
 ## Organograma lógico
 

@@ -215,7 +215,7 @@ test("Cloudflare production hologram is head-only and refreshes the PWA cache", 
   assert.match(productionAvatar, /canvas\.hidden=true/);
   assert.doesNotMatch(productionHtml, /M180 385 L180 414/);
   assert.match(productionStyles, /#avatar3d\{display:none!important\}/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v31/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v32/);
 });
 
 
@@ -225,5 +225,5 @@ test("production voice session keeps recognition available during speech and ret
   assert.match(productionApp, /if\(interim\.trim\(\)&&voiceSessionActive&&core\.classList\.contains\('speaking'\)\)\{touchVoiceSession\(\);interruptSpeechForBargeIn\(\)/);
   assert.match(productionApp, /if\(voiceSessionActive\)scheduleVoiceCapture\(500\);/);
   assert.match(productionStyles, /\.holo-face\{filter:grayscale\(1\)/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v31/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v32/);
 });

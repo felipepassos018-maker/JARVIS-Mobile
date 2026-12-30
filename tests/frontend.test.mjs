@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+const rootRedirect = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const rootCleanupWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
 const serviceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
 const avatar3d = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
@@ -31,7 +33,7 @@ test("PWA manifest is valid and declares the expected app identity", async () =>
   assert.ok(manifest.icons?.length);
   for (const icon of manifest.icons) {
     assert.ok(icon.src);
-    await readFile(new URL(`../${icon.src.replace(/^\.\//, "")}`, import.meta.url));
+    await readFile(new URL(`../public/${icon.src.replace(/^\.\//, "")}`, import.meta.url));
   }
 });
 
@@ -244,4 +246,10 @@ test("Mission Control routes work to independent department queues", async () =>
   assert.match(mission, /Equipe Técnica/);
   assert.match(mission, /\/departments\/tasks/);
   assert.match(mission, /\/departments\/status/);
+});
+
+test("GitHub Pages root redirects to the one canonical PWA and retires the old root cache", () => {
+  assert.match(rootRedirect, /\.\/public\//);
+  assert.match(rootCleanupWorker, /self\.registration\.unregister/);
+  assert.match(rootCleanupWorker, /jarvis-mobile-/);
 });

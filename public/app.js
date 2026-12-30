@@ -117,6 +117,8 @@ autoVoiceButton.addEventListener('click',()=>{unlockAudio();autoVoice=!autoVoice
 
 $('speak').addEventListener('click',()=>{unlockAudio();speakText(lastReply)});
 const immersiveButton=$('voiceImmersive');
+const secondaryToggle=$('secondaryToggle');
+secondaryToggle?.addEventListener('click',()=>{const shell=document.querySelector('.shell'),open=!shell.classList.contains('secondary-open');shell.classList.toggle('secondary-open',open);secondaryToggle.setAttribute('aria-expanded',String(open));secondaryToggle.textContent=open?'FECHAR CENTRAL DE CONTROLE':'ABRIR CENTRAL DE CONTROLE'});
 let autoVoiceBeforeImmersive=autoVoice;
 function endVoiceSession(reason='manual'){
  voiceSessionActive=false;clearTimeout(recognitionRestartTimer);clearTimeout(recordingTimeout);clearTimeout(voiceSessionIdleTimeout);clearTimeout(voiceSessionHardTimeout);if(voiceRequestController){voiceRequestController.abort();voiceRequestController=null}voiceCaptureCancelled=true;

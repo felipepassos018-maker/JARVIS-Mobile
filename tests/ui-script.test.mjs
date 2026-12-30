@@ -63,7 +63,7 @@ test("service worker never caches private API or memory responses", async () => 
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
-  assert.match(sw, /jarvis-mobile-v35/);
+  assert.match(sw, /jarvis-mobile-v36/);
 });
 
 test("hosted voice mode cannot remain stuck: idle and hard limits clean up all active work", async () => {
@@ -85,4 +85,13 @@ test("Deepgram integration uses the Brazilian male Flux voice and offers explici
   assert.match(worker, /api\.us\.deepgram\.com\/v1\/listen/);
   assert.match(worker, /api\.us\.deepgram\.com\/v2\/speak/);
   assert.match(worker, /CF_ACCESS_OWNER_EMAIL/);
+});
+
+test("cinematic captions preserve accessible text while animating words", async () => {
+  const source = await readFile(new URL("../public/presence-captions.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/experience-v3.css", import.meta.url), "utf8");
+  assert.match(source, /aria-label/);
+  assert.match(source, /aria-hidden/);
+  assert.match(source, /MutationObserver/);
+  assert.match(css, /prefers-reduced-motion/);
 });

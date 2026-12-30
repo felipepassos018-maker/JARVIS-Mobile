@@ -75,12 +75,12 @@ jobs:
             profileMemoryConfigured: true,
             memoryPersistenceAvailable: true,
             memoryPersistenceStatus: "owner-conversation-api-ready",
-  departmentRuntimeConfigured: true
+            departmentRuntimeConfigured: true
           };
           for (const [key, value] of Object.entries(required)) {
             if (health[key] !== value) throw new Error(`Health check ${key}: expected ${value}, received ${health[key]}`);
           }
-          const appResponse = await fetch(process.env.WORKER_URL + "/");
+          if (!Array.isArray(health.independentDepartments) || !["revenue", "engineering"].every(team => health.independentDepartments.includes(team))) {\n            throw new Error("Health check independentDepartments: expected revenue and engineering queues to be ready.");\n          }\n          const appResponse = await fetch(process.env.WORKER_URL + "/");
           if (!appResponse.ok) throw new Error(`Worker app returned HTTP ${appResponse.status}`);
           const appHtml = await appResponse.text();
           if (!appHtml.includes("PRESENÇA NEURAL")) throw new Error("Same-origin J.A.R.V.I.S. app asset was not served.");

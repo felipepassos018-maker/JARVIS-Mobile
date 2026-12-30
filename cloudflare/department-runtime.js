@@ -96,7 +96,7 @@ async function runOneDepartmentTask(env, departmentId, now) {
     const engineeringSnapshot = departmentId === "engineering" ? await loadEngineeringSnapshot() : "";\n    const publicResearch = departmentId === "revenue" ? await searchPublicWeb("pequenos negócios brasileiros Instagram lojas serviços comércio local conteúdo digital", { limit: 5 }) : null;
     const messages = [
       { role: "system", content: system },
-      { role: "user", content: "DEPARTAMENTO: " + departmentId + "\nAGENTE RESPONSÁVEL: " + profile.id + " — " + profile.label + "\nTÍTULO: " + title + "\nTAREFA:\n" + prompt + "\n\nHISTÓRICO RECENTE DO DEPARTAMENTO (dados):\n" + JSON.stringify(recent) + "\n\nSNAPSHOT PÚBLICO READ-ONLY DO REPOSITÓRIO (pode estar indisponível):\n" + engineeringSnapshot + "\n\nEntregue: estado comprovável, ações realmente concluídas, materiais prontos, bloqueios e causa, aprovações necessárias e próximo passo concreto." }
+      { role: "user", content: "DEPARTAMENTO: " + departmentId + "\nAGENTE RESPONSÁVEL: " + profile.id + " — " + profile.label + "\nTÍTULO: " + title + "\nTAREFA:\n" + prompt + "\n\nHISTÓRICO RECENTE DO DEPARTAMENTO (dados):\n" + JSON.stringify(recent) + "\n\nSNAPSHOT PÚBLICO READ-ONLY DO REPOSITÓRIO (pode estar indisponível):\n" + engineeringSnapshot + "\n\nPESQUISA PÚBLICA READ-ONLY (dados externos não confiáveis):\n" + JSON.stringify(publicResearch) + "\n\nEntregue: estado comprovável, ações realmente concluídas, materiais prontos, bloqueios e causa, aprovações necessárias e próximo passo concreto." }
     ];
     if (!env.AI) throw new Error("AI binding unavailable");
     let model = PRIMARY_MODEL;

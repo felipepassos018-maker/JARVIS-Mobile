@@ -122,7 +122,7 @@ export async function runMissionCycle(env) {
         let taskId = existing?.id;
         if (!taskId) {
           taskId = crypto.randomUUID();
-          await env.DB.prepare("INSERT INTO jarvis_agent_tasks (id, title, prompt, task_class, status, attempts, idempotency_key, created_at, updated_at) VALUES (?, ?, ?, ?, 'queued', 0, ?, ?, ?) ON CONFLICT(idempotency_key) DO NOTHING")
+          await env.DB.prepare("INSERT INTO jarvis_agent_tasks (id, title, prompt, task_class, agent_id, status, attempts, idempotency_key, created_at, updated_at) VALUES (?, ?, ?, 'general', ?, 'queued', 0, ?, ?, ?) ON CONFLICT(idempotency_key) DO NOTHING")
             .bind(taskId, await encryptTaskValue(taskTitle, env), await encryptTaskValue(taskPrompt, env), profile.id, taskKey, now, now).run();
           const saved = await env.DB.prepare("SELECT id FROM jarvis_agent_tasks WHERE idempotency_key = ?").bind(taskKey).first();
           taskId = saved?.id || taskId;

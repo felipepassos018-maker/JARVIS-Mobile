@@ -1221,7 +1221,7 @@ test("approval marker creates an encrypted approval record and owner decisions a
   const rows = new Map();
   const DB = { prepare(sql) {
     return {
-      all: async () => ({ results: [] }),
+      all: async () => ({ results: sql.includes("FROM jarvis_approvals") ? [...rows.values()] : [] }),
       bind(...args) { return {
         run: async () => {
           if (sql.includes("INSERT INTO jarvis_approvals")) rows.set(args[0], { id: args[0], department_id: args[1], task_id: args[2], payload: args[3], status: "pending", created_at: args[4], updated_at: args[5] });

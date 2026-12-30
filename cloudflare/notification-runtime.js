@@ -10,7 +10,7 @@ const ALLOWED_PUSH_HOSTS = new Set([
 function base64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replaceAll("+", "-").replaceAll("/", "_");
 }
 
 function safePushEndpoint(value) {
@@ -102,7 +102,14 @@ export async function decideApproval(env, id, decision, note = "") {
 }
 
 export async function createApprovalFromOutput(env, departmentId, taskId, output) {
-  const match = String(output || "").match(/\\[\\[JARVIS_APPROVAL_REQUEST\\]\\]\\s*(\\{[^\\r\\n]+\\})/);
+  const text = String(output || "");
+  const marker = "[[JARVIS_APPROVAL_REQUEST]]";
+  const markerIndex = text.indexOf(marker);
+  if (markerIndex < 0) return null;
+  const jsonLine = text.slice(markerIndex + marker.length).split(/\r?\n/, 1)[0].trim();
+  if (!jsonLine.startsWith("{")) return null;
+  let payload;
+  try { payload = JSON.parse(jsonLine); } catch { return null; }
   if (!match) return null;
   let payload;
   try { payload = JSON.parse(match[1]); } catch { return null; }

@@ -71,7 +71,7 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v35/);
+  assert.match(serviceWorker, /jarvis-mobile-v36/);
   assert.ok(html.includes("RELEASE 2.0"));
   assert.match(html, /O que você lembra/);
 });
@@ -133,7 +133,7 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v35/);
+  assert.match(serviceWorker, /jarvis-mobile-v36/);
 });
 
 
@@ -164,7 +164,7 @@ test("Income Studio exists and is linked from the main PWA", async () => {
 });
 
 test("Income Studio is cached and release is versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v35/);
+  assert.match(serviceWorker, /jarvis-mobile-v36/);
   assert.ok(serviceWorker.includes("income-studio.html"));
   assert.ok(html.includes("RELEASE 2.0"));
 });
@@ -180,7 +180,7 @@ test("release 2.0 renders a reactive neural core for listening, thinking, and sp
   assert.match(html, /@keyframes neuralVoice/);
   assert.match(html, /Núcleo neural holográfico e reativo/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v35/);
+  assert.match(serviceWorker, /jarvis-mobile-v36/);
 });
 
 
@@ -218,7 +218,7 @@ test("Cloudflare production hologram is head-only and refreshes the PWA cache", 
   assert.match(productionAvatar, /canvas\.hidden=true/);
   assert.doesNotMatch(productionHtml, /M180 385 L180 414/);
   assert.match(productionStyles, /#avatar3d\{display:none!important\}/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v35/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v36/);
 });
 
 
@@ -228,7 +228,7 @@ test("production voice session keeps recognition available during speech and ret
   assert.match(productionApp, /if\(interim\.trim\(\)&&voiceSessionActive&&core\.classList\.contains\('speaking'\)\)\{touchVoiceSession\(\);interruptSpeechForBargeIn\(\)/);
   assert.match(productionApp, /if\(voiceSessionActive\)scheduleVoiceCapture\(500\);/);
   assert.match(productionStyles, /\.holo-face\{filter:grayscale\(1\)/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v35/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v36/);
 });
 
 
@@ -266,4 +266,19 @@ test("Mission Control offers iOS PWA push opt-in and a pending approval inbox", 
   assert.match(missionControl, /\/approvals\/decision/);
   assert.match(productionServiceWorker, /addEventListener\("push"/);
   assert.match(productionServiceWorker, /notificationclick/);
+});
+
+test("cinematic presence v3 assets are linked and cached", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/experience-v3.css", import.meta.url), "utf8");
+  const captions = await readFile(new URL("../public/presence-captions.js", import.meta.url), "utf8");
+  const icon = await readFile(new URL("../public/icon.svg", import.meta.url), "utf8");
+  assert.ok(html.includes("experience-v3.css"));
+  assert.ok(html.includes("presence-captions.js"));
+  assert.ok(sw.includes("experience-v3.css"));
+  assert.ok(sw.includes("presence-captions.js"));
+  assert.ok(css.includes("jarvisWordIn"));
+  assert.ok(captions.includes("MutationObserver"));
+  assert.ok(icon.includes("<svg"));
 });

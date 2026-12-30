@@ -1,5 +1,6 @@
 import { runAgentCycle } from "./agent-runtime.js";
 import { runDepartmentCycle, DEPARTMENT_IDS, DEPARTMENT_LABELS } from "./department-runtime.js";
+import { getVapidPublicKey, getNotificationStatus, savePushSubscription, listApprovals, decideApproval } from "./notification-runtime.js";
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
 const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
 const ALLOWED_ORIGINS = new Set([APP_ORIGIN, WORKER_ORIGIN]);
@@ -181,7 +182,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status", "/departments/tasks", "/departments/status"]);
+    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status", "/departments/tasks", "/departments/status", "/approvals", "/approvals/decision", "/notifications/public-key", "/notifications/status", "/notifications/subscribe"]);
     if (!apiPath.has(url.pathname) && !url.pathname.startsWith("/memory/") && env.ASSETS) {
       return withSecurityHeaders(await env.ASSETS.fetch(request));
     }
@@ -190,17 +191,17 @@ export default {
       let memoryReady = false;
       let profileMemoryReady = false;
       let agentRuntimeReady = false;
-      let departmentRuntimeReady = false;
+      let departmentRuntimeReady = false;\n      let notificationsRuntimeReady = false;
       if (env.DB) {
         try {
           const schema = await env.DB.prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?)"
-          ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory", "jarvis_agent_tasks", "jarvis_agent_runtime", "jarvis_department_tasks", "jarvis_department_runtime").all();
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+          ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory", "jarvis_agent_tasks", "jarvis_agent_runtime", "jarvis_department_tasks", "jarvis_department_runtime", "jarvis_push_config", "jarvis_push_subscriptions", "jarvis_approvals").all();
           const tables = new Set((schema.results || []).map(row => row.name));
           memoryReady = tables.has("jarvis_conversations") && tables.has("jarvis_messages");
           profileMemoryReady = tables.has("jarvis_profile_memory");
           agentRuntimeReady = tables.has("jarvis_agent_tasks") && tables.has("jarvis_agent_runtime");
-          departmentRuntimeReady = tables.has("jarvis_department_tasks") && tables.has("jarvis_department_runtime");
+          departmentRuntimeReady = tables.has("jarvis_department_tasks") && tables.has("jarvis_department_runtime");\n          notificationsRuntimeReady = tables.has("jarvis_push_config") && tables.has("jarvis_push_subscriptions") && tables.has("jarvis_approvals");
         } catch (error) {
           console.error("JARVIS D1 readiness probe failed:", String(error?.message || error).slice(0, 180));
         }
@@ -226,7 +227,7 @@ export default {
         profileMemoryConfigured: profileMemoryReady,
         agentRuntimeConfigured: agentRuntimeReady,
         departmentRuntimeConfigured: departmentRuntimeReady,
-        independentDepartments: departmentRuntimeReady ? ["revenue", "engineering"] : [],
+        independentDepartments: departmentRuntimeReady ? ["revenue", "engineering"] : [],\n        notificationsRuntimeConfigured: notificationsRuntimeReady,
         agentCycleMinutes: 5,
         memoryPersistenceAvailable: memoryReady,
         memoryProvider: memoryReady ? "cloudflare-d1" : "local-browser-only",
@@ -243,13 +244,13 @@ export default {
     const isAgentTasksRequest = url.pathname === "/agents/tasks";
     const isAgentStatusRequest = url.pathname === "/agents/status";
     const isDepartmentTasksRequest = url.pathname === "/departments/tasks";
-    const isDepartmentStatusRequest = url.pathname === "/departments/status";
+    const isDepartmentStatusRequest = url.pathname === "/departments/status";\n    const isApprovalListRequest = url.pathname === "/approvals";\n    const isApprovalDecisionRequest = url.pathname === "/approvals/decision";\n    const isNotificationPublicKeyRequest = url.pathname === "/notifications/public-key";\n    const isNotificationStatusRequest = url.pathname === "/notifications/status";\n    const isNotificationSubscribeRequest = url.pathname === "/notifications/subscribe";
     const validMethod = isConversationListRequest || isAgentStatusRequest || isDepartmentStatusRequest
       ? request.method === "GET"
       : isAgentTasksRequest || isDepartmentTasksRequest || isMemoryRequest || isProfileMemoryRequest
         ? ["GET", "POST"].includes(request.method)
         : request.method === "POST";
-    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest) || !validMethod) {
+    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest && !isApprovalListRequest && !isApprovalDecisionRequest && !isNotificationPublicKeyRequest && !isNotificationStatusRequest && !isNotificationSubscribeRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 
@@ -298,6 +299,41 @@ export default {
         console.error("JARVIS department status failed:", String(error?.message || error).slice(0, 160));
         return json({ error: "Runtime dos departamentos ainda não foi inicializado." }, 503);
       }
+    }
+
+    if (isNotificationPublicKeyRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "D1 indisponível para configurar notificações." }, 503);
+      try { return json(await getVapidPublicKey(env)); }
+      catch (error) { console.error("JARVIS VAPID setup failed:", String(error?.message || error).slice(0, 120)); return json({ error: "Não foi possível preparar notificações." }, 503); }
+    }
+
+    if (isNotificationStatusRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "D1 indisponível para consultar notificações." }, 503);
+      try { return json(await getNotificationStatus(env)); }
+      catch { return json({ error: "Não foi possível consultar notificações." }, 503); }
+    }
+
+    if (isNotificationSubscribeRequest && request.method === "POST") {
+      if (!env.DB) return json({ error: "D1 indisponível para salvar assinatura." }, 503);
+      try {
+        const result = await savePushSubscription(env, body.subscription);
+        return json(result, 201);
+      } catch (error) { return json({ error: String(error?.message || "Assinatura inválida.").slice(0, 160) }, 400); }
+    }
+
+    if (isApprovalListRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "D1 indisponível para consultar aprovações." }, 503);
+      try { return json({ approvals: await listApprovals(env) }); }
+      catch (error) { console.error("JARVIS approvals list failed:", String(error?.message || error).slice(0, 120)); return json({ error: "Não foi possível consultar aprovações." }, 503); }
+    }
+
+    if (isApprovalDecisionRequest && request.method === "POST") {
+      if (!env.DB) return json({ error: "D1 indisponível para registrar decisão." }, 503);
+      try {
+        const result = await decideApproval(env, body.id, body.decision, body.note || "");
+        if (!result.updated) return json(result, result.reason === "not-found" ? 404 : 409);
+        return json(result);
+      } catch (error) { return json({ error: String(error?.message || "Decisão inválida.").slice(0, 160) }, 400); }
     }
 
     if (isDepartmentTasksRequest && request.method === "GET") {

@@ -600,7 +600,7 @@ export default {
       const assignedAgent = getAgentProfile(taskClass);
       try {
         const [encryptedTitle, encryptedPrompt] = await Promise.all([encryptArchiveValue(title, env), encryptArchiveValue(prompt, env)]);
-        await env.DB.prepare("INSERT INTO jarvis_agent_tasks (id, title, prompt, task_class, status, attempts, idempotency_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)").bind(id, encryptedTitle, encryptedPrompt, taskClass, "queued", idempotencyKey || null, now, now).run();
+        await env.DB.prepare("INSERT INTO jarvis_agent_tasks (id, title, prompt, task_class, agent_id, status, attempts, idempotency_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)").bind(id, encryptedTitle, encryptedPrompt, taskClass, assignedAgent.id, "queued", idempotencyKey || null, now, now).run();
         return json({ accepted: true, task: { id, title, taskClass, agentId: assignedAgent.id, agentLabel: assignedAgent.label, status: "queued", createdAt: now }, execution: "next-five-minute-cycle", authority: "CEO > J.A.R.V.I.S. > agents" }, 202);
       } catch (error) {
         if (idempotencyKey) {

@@ -23,7 +23,7 @@ test("normalizes Workers AI response",async()=>{const r=await worker.fetch(req("
 test("does not expose provider exception details",async()=>{const e={...env,AI:{run:async()=>{throw new Error("private provider detail")}}};const r=await worker.fetch(req("/chat",{method:"POST",body:{messages:[{role:"user",content:"teste"}]}}),e);const d=await r.json();assert.equal(r.status,502);assert.doesNotMatch(JSON.stringify(d),/private provider detail/)});
 
 test("PWA inline JavaScript parses", async () => {
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
   assert.ok(scripts.length > 0, "index.html must contain an application script");
   for (const script of scripts) assert.doesNotThrow(() => new Function(script));
@@ -73,7 +73,7 @@ test("reasoning-only model output is never exposed as the answer", async () => {
   assert.doesNotMatch(JSON.stringify(d), /internal reasoning must stay hidden/);
 });
 test("frontend builds a bounded request body", async () => {
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   const match = html.match(/function buildRequestBody\(\)\{[\s\S]*?\}\nlet requestBusy=false;/);
   assert.ok(match, "request body builder must exist before request lock");
   assert.match(match[0], /byteLength/);
@@ -81,28 +81,28 @@ test("frontend builds a bounded request body", async () => {
 });
 
 test("frontend exposes a real core health check", async () => {
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(html, /async function checkCoreHealth\(\)/);
   assert.match(html, /API_URL\.replace/);
   assert.match(html, /NÚCLEO OFFLINE/);
   assert.match(html, /checkCoreHealth\(\)/);
 });
 test("frontend reports timeout errors clearly", async () => {
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(html, /Tempo esgotado \(90 s\)/);
 });
 test("notes storage failure is handled without breaking the UI", async () => {
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(html, /armazenamento deste navegador pode estar cheio ou bloqueado/);
 });
 
 test("automatic voice does not speak the temporary thinking message", async () => {
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(html, /if\(autoVoice&&!\/\^Consultando o núcleo\/i\.test\(t\)\)/);
 });
 
 test("voice interface uses one JARVIS identity, visible transcript, and iOS-compatible neural playback", async () => {
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(html, /Perfil vocal único J\.A\.R\.V\.I\.S\./);
   assert.doesNotMatch(html, /id="voiceChoice"|jarvis_voice_choice/);
   assert.match(html, /new Audio\(activeAudioUrl\)/);
@@ -111,13 +111,13 @@ test("voice interface uses one JARVIS identity, visible transcript, and iOS-comp
   assert.match(html, /voice-session \.hero #voiceTranscript/);
 });
 test("AI requests expose a processing state in the core", async () => {
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(html, /core\.classList\.add\('thinking'\)/);
   assert.match(html, /PROCESSING/);
   assert.match(html, /core\.classList\.remove\('thinking'\)/);
 });
 test("new user input cancels ongoing speech before processing", async () => {
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(html, /requestBusy=true;if\('speechSynthesis'in window\)speechSynthesis\.cancel\(\)/);
 });
 
@@ -126,7 +126,7 @@ test("new user input cancels ongoing speech before processing", async () => {
 
 
 test("frontend stores the private access key only in tab-scoped session storage", async () => {
-  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(html, /sessionStorage\.getItem\("jarvis_access_key_session"\)/);
   assert.match(html, /sessionStorage\.setItem\("jarvis_access_key_session",key\)/);
   assert.doesNotMatch(html, /localStorage\.setItem\("jarvis_access_key"/);
@@ -895,7 +895,7 @@ test("agent runtime status advertises the deployed three-task concurrency limit"
 
 test("mission control page is linked from the home screen and uses protected task APIs", async () => {
   const page = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
-  const home = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const home = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(home, /href="\.\/agents\.html"/);
   assert.match(page, /\/agents\/status/);
   assert.match(page, /\/agents\/tasks/);

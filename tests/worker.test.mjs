@@ -1088,3 +1088,62 @@ test("GitHub Pages frontend routes core API traffic to the Cloudflare Worker", a
   assert.ok(app.includes('API_URL="https://jarvis-core-api.felipepassos018.workers.dev/chat"'));
   assert.ok(mission.includes('API="https://jarvis-core-api.felipepassos018.workers.dev"'));
 });
+
+
+test("department status endpoint exposes two separate server-side teams", async () => {
+  const DB = { prepare(sql) { return { bind() { return { all: async () => sql.includes("jarvis_department_runtime") ? { results: [
+    { department_id: "revenue", last_status: "idle", last_tick_at: "2026-12-30T00:00:00.000Z" },
+    { department_id: "engineering", last_status: "succeeded", last_tick_at: "2026-12-30T00:05:00.000Z" }
+  ] } : { results: [] } }; } }; } };
+  const response = await worker.fetch(req("/departments/status"), { ...env, DB });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.departments.revenue.label, "Equipe de Receita");
+  assert.equal(data.departments.engineering.label, "Equipe Técnica");
+  assert.equal(data.executionModel, "shared-workers-ai-with-independent-department-queues");
+});
+
+test("department task API validates team ownership and encrypts queued task content", async () => {
+  let inserted = false;
+  let encryptedTitle = "";
+  let encryptedPrompt = "";
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { if (sql.includes("INSERT INTO jarvis_department_tasks")) { inserted = true; encryptedTitle = args[2]; encryptedPrompt = args[3]; } return { success: true }; },
+    first: async () => ({ id: "dept-task-1", department_id: "revenue", status: "queued", created_at: "2026-12-30T00:00:00.000Z" })
+  }; } }; } };
+  const invalid = await worker.fetch(req("/departments/tasks", { method: "POST", body: { departmentId: "sales", title: "Lead", prompt: "Buscar clientes", idempotencyKey: "mission-invalid-001" } }), { ...env, DB });
+  assert.equal(invalid.status, 400);
+  const response = await worker.fetch(req("/departments/tasks", { method: "POST", body: { departmentId: "revenue", title: "Auditar oferta", prompt: "Revisar a oferta aprovada sem enviar mensagens.", idempotencyKey: "mission-revenue-001" } }), { ...env, DB });
+  const data = await response.json();
+  assert.equal(response.status, 202);
+  assert.equal(data.task.departmentId, "revenue");
+  assert.equal(inserted, true);
+  assert.match(encryptedTitle, /^jenc:v1:/);
+  assert.match(encryptedPrompt, /^jenc:v1:/);
+});
+
+test("five-minute scheduler seeds and runs both independent department cycles", async () => {
+  const statements = [];
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { statements.push({ sql, args }); return { success: true }; },
+    first: async () => null,
+    all: async () => ({ results: [] })
+  }; } }; } };
+  const pending = [];
+  await worker.scheduled({}, { ...env, DB }, { waitUntil(promise) { pending.push(promise); } });
+  assert.equal(pending.length, 1);
+  await Promise.all(pending);
+  const seeds = statements.filter(item => item.sql.includes("INSERT INTO jarvis_department_tasks"));
+  assert.equal(seeds.length, 2);
+  assert.deepEqual(seeds.map(item => item.args[1]).sort(), ["engineering", "revenue"]);
+  const heartbeats = statements.filter(item => item.sql.includes("INSERT INTO jarvis_department_runtime"));
+  assert.equal(heartbeats.length, 2);
+});
+
+test("department migration creates isolated queues and per-team runtime state", async () => {
+  const sql = await readFile(new URL("../migrations/0005_independent_departments.sql", import.meta.url), "utf8");
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_department_tasks/);
+  assert.match(sql, /department_id IN \('revenue','engineering'\)/);
+  assert.match(sql, /idempotency_key TEXT NOT NULL UNIQUE/);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS jarvis_department_runtime/);
+});

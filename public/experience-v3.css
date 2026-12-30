@@ -85,3 +85,56 @@ body:after{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;b
  .main-tabs{margin:0 0 2px}.main-tabs button{min-height:36px;font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+
+/* VOICE-FIRST HOME — presence is the product; all operational panels are secondary. */
+html,body{min-height:100%;background:#02060c}
+body{overflow-x:hidden}
+.shell{width:100%;max-width:none;min-height:100svh;padding:clamp(12px,2.2vh,24px) clamp(16px,4vw,54px) calc(env(safe-area-inset-bottom) + 20px);gap:0;display:flex;flex-direction:column}
+.top{width:min(100%,1180px);margin:0 auto;border-bottom-color:#8beaff16}
+.main-tabs{display:none!important}
+.hero{width:min(100%,1180px);min-height:calc(100svh - 100px);margin:0 auto;padding:clamp(10px,3vh,34px) 0 22px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr);grid-template-rows:auto minmax(0,1fr) auto auto auto auto;gap:0 2vw;align-items:center;text-align:left}
+.hero:before{left:4%;top:9%;width:54%;height:80%;background:radial-gradient(ellipse,#147ba83b,transparent 69%);filter:blur(44px)}
+.hero .eyebrow{grid-column:1/-1;text-align:center;margin:0 0 1vh;font-size:9px;letter-spacing:4px}
+.holo-stage{grid-column:1;grid-row:2/6;width:100%;height:min(70vh,680px);max-width:650px;margin:0 auto}
+.holo-face{width:86%;height:100%;max-width:520px;filter:drop-shadow(0 0 45px #36cfff50)}
+.hero h2{grid-column:2;grid-row:2;align-self:end;margin:0 0 14px;font-size:clamp(34px,5.4vw,72px);font-weight:420;letter-spacing:-2.4px}
+.hero>p{grid-column:2;grid-row:3;align-self:start;max-width:520px;font-size:clamp(13px,1.3vw,17px);line-height:1.8}
+.hero .voice-orb{grid-column:2;grid-row:4;justify-content:flex-start;margin:22px 0 10px}
+#voiceImmersive{grid-column:2;grid-row:5;justify-self:start;min-width:230px!important;min-height:54px!important;font-size:10px!important;letter-spacing:1.5px}
+#secondaryToggle{grid-column:2;grid-row:6;justify-self:start;margin-top:14px;padding:10px 0;border:0;background:transparent;color:#7698ad;font-size:9px;letter-spacing:1.6px}
+.shell:not(.secondary-open)>.stats,.shell:not(.secondary-open)>.panel,.shell:not(.secondary-open)>a,.shell:not(.secondary-open)>.footer{display:none!important}
+.shell.secondary-open>.stats{display:grid!important;width:min(100%,1180px);margin:0 auto 12px}
+.shell.secondary-open>.panel{display:block!important;width:min(100%,1180px);margin:0 auto 12px}
+.shell.secondary-open>a{display:block!important;width:min(100%,1180px);margin:0 auto 12px}
+.shell.secondary-open>.footer{display:block!important;text-align:center}
+.shell.secondary-open .hero{min-height:0}
+.shell.secondary-open .hero .holo-stage{height:min(42vh,390px)}
+.voice-session .hero{min-height:calc(100svh - 70px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(260px,1fr) auto auto auto auto;justify-items:center;text-align:center}
+.voice-session .hero .eyebrow,.voice-session .hero h2,.voice-session .hero>p,.voice-session .hero .voice-orb,.voice-session #voiceImmersive{grid-column:1;justify-self:center;text-align:center}
+.voice-session .hero .holo-stage{grid-column:1;grid-row:2;height:min(60vh,650px);width:min(90vw,700px)}
+.voice-session .hero h2{grid-row:3;font-size:clamp(28px,4vw,48px);margin:0 0 6px}
+.voice-session .hero>p{grid-row:4}
+.voice-session .hero .voice-orb{grid-row:5;margin:8px 0}
+.voice-session #voiceImmersive{grid-row:6;min-height:44px!important}
+.voice-session #secondaryToggle{display:none}
+@media(max-width:700px){
+ .shell{padding:8px 15px calc(env(safe-area-inset-bottom) + 14px)}
+ .top{padding:5px 1px 10px}
+ .hero{min-height:calc(100svh - 72px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(220px,1fr) auto auto auto auto;gap:0;justify-items:center;text-align:center;padding:5px 0 10px}
+ .hero .eyebrow{grid-column:1;font-size:7px;letter-spacing:2.2px;margin-bottom:0}
+ .hero .holo-stage{grid-column:1;grid-row:2;width:min(88vw,430px);height:min(48vh,440px);margin:0 auto}
+ .hero h2{grid-column:1;grid-row:3;align-self:end;font-size:clamp(29px,8vw,42px);margin:0 0 5px;letter-spacing:-1.2px}
+ .hero>p{grid-column:1;grid-row:4;align-self:start;font-size:11px;line-height:1.5;margin:0 auto}
+ .hero .voice-orb{grid-column:1;grid-row:5;justify-content:center;margin:10px 0 7px}
+ .hero #voiceImmersive{grid-column:1;grid-row:6;justify-self:center;min-height:49px!important;min-width:min(78vw,270px)!important}
+ .hero #secondaryToggle{grid-column:1;grid-row:7;justify-self:center;margin-top:9px}
+ .voice-session .hero{min-height:calc(100svh - 60px);grid-template-rows:auto minmax(220px,1fr) auto auto auto auto}
+ .voice-session .hero .holo-stage{grid-row:2;width:min(92vw,500px);height:min(48vh,480px)}
+ .voice-session .hero h2{grid-row:3;font-size:clamp(28px,7vw,38px)}
+ .voice-session .hero>p{grid-row:4}
+ .voice-session .hero .voice-orb{grid-row:5}
+ .voice-session .hero #voiceImmersive{grid-row:6}
+ .shell.secondary-open .hero{min-height:0}
+ .shell.secondary-open .hero .holo-stage{height:min(35vh,300px)}
+}

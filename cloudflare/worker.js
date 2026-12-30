@@ -199,6 +199,7 @@ export default {
       let departmentRuntimeReady = false;
       let notificationsRuntimeReady = false;
       let missionRuntimeReady = false;
+      let agentProfileAssignmentReady = false;
       if (env.DB) {
         try {
           const schema = await env.DB.prepare(
@@ -210,7 +211,9 @@ export default {
           agentRuntimeReady = tables.has("jarvis_agent_tasks") && tables.has("jarvis_agent_runtime");
           departmentRuntimeReady = tables.has("jarvis_department_tasks") && tables.has("jarvis_department_runtime");
           notificationsRuntimeReady = tables.has("jarvis_push_config") && tables.has("jarvis_push_subscriptions") && tables.has("jarvis_approvals");
-          missionRuntimeReady = tables.has("jarvis_missions") && tables.has("jarvis_mission_steps") && tables.has("jarvis_mission_events");
+          const taskColumns = await env.DB.prepare("PRAGMA table_info(jarvis_agent_tasks)").all();
+          agentProfileAssignmentReady = (taskColumns.results || []).some(column => column.name === "agent_id");
+          missionRuntimeReady = tables.has("jarvis_missions") && tables.has("jarvis_mission_steps") && tables.has("jarvis_mission_events") && agentProfileAssignmentReady;
         } catch (error) {
           console.error("JARVIS D1 readiness probe failed:", String(error?.message || error).slice(0, 180));
         }
@@ -239,6 +242,7 @@ export default {
         independentDepartments: departmentRuntimeReady ? ["revenue", "engineering"] : [],
         notificationsRuntimeConfigured: notificationsRuntimeReady,
         missionOrchestratorConfigured: missionRuntimeReady,
+        agentProfileAssignmentConfigured: agentProfileAssignmentReady,
         agentCycleMinutes: 5,
         memoryPersistenceAvailable: memoryReady,
         memoryProvider: memoryReady ? "cloudflare-d1" : "local-browser-only",

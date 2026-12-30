@@ -901,7 +901,7 @@ test("mission control page is linked from the home screen and uses protected tas
   assert.match(home, /href="\.\/agents\.html"/);
   assert.match(missionScript, /\/departments\/status/);
   assert.match(missionScript, /\/departments\/tasks/);
-  assert.match(missionScript, /credentials:'same-origin'/);
+  assert.match(missionScript, /credentials:'include'/);
   assert.match(page, /Adicionar à fila segura/);
 });
 
@@ -1185,9 +1185,9 @@ test("department runtime executes and encrypts a task within its own queue", asy
   assert.equal(result.departmentId, "revenue");
   assert.equal(models.length, 1);
   assert.ok(writes.some(item => item.sql.includes("INSERT INTO jarvis_department_runtime")));
-  const completion = writes.find(item => item.sql.includes("SET status = 'succeeded'"));
+  const completion = writes.find(item => item.sql.includes("SET status = ?, result = ?"));
   assert.ok(completion);
-  assert.match(completion.args[0], /^jenc:v1:/);
+  assert.equal(completion.args[0], "succeeded");\n  assert.match(completion.args[1], /^jenc:v1:/);
 });
 
 test("VAPID public key is generated while the private JWK is encrypted in D1", async () => {

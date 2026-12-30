@@ -1,4 +1,5 @@
 import { runAgentCycle } from "./agent-runtime.js";
+import { runDepartmentCycle, DEPARTMENT_IDS, DEPARTMENT_LABELS } from "./department-runtime.js";
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
 const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
 const ALLOWED_ORIGINS = new Set([APP_ORIGIN, WORKER_ORIGIN]);
@@ -180,7 +181,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status"]);
+    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status", "/departments/tasks", "/departments/status"]);
     if (!apiPath.has(url.pathname) && !url.pathname.startsWith("/memory/") && env.ASSETS) {
       return withSecurityHeaders(await env.ASSETS.fetch(request));
     }
@@ -237,12 +238,14 @@ export default {
     const isArchiveMigrationRequest = url.pathname === "/memory/encrypt-legacy";
     const isAgentTasksRequest = url.pathname === "/agents/tasks";
     const isAgentStatusRequest = url.pathname === "/agents/status";
-    const validMethod = isConversationListRequest || isAgentStatusRequest
+    const isDepartmentTasksRequest = url.pathname === "/departments/tasks";
+    const isDepartmentStatusRequest = url.pathname === "/departments/status";
+    const validMethod = isConversationListRequest || isAgentStatusRequest || isDepartmentStatusRequest
       ? request.method === "GET"
-      : isAgentTasksRequest || isMemoryRequest || isProfileMemoryRequest
+      : isAgentTasksRequest || isDepartmentTasksRequest || isMemoryRequest || isProfileMemoryRequest
         ? ["GET", "POST"].includes(request.method)
         : request.method === "POST";
-    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest) || !validMethod) {
+    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 
@@ -270,6 +273,42 @@ export default {
       } catch (error) {
         console.error("JARVIS agent status failed:", String(error?.message || error).slice(0, 160));
         return json({ error: "Runtime de agentes ainda não foi inicializado." }, 503);
+      }
+    }
+
+
+    if (isDepartmentStatusRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "Runtime dos departamentos indisponível: D1 não está conectado." }, 503);
+      try {
+        const [runtime, taskRows] = await Promise.all([
+          env.DB.prepare("SELECT department_id, last_tick_at, last_completed_at, last_status, last_task_id, last_error FROM jarvis_department_runtime").all(),
+          env.DB.prepare("SELECT department_id, status, COUNT(*) AS count FROM jarvis_department_tasks GROUP BY department_id, status").all()
+        ]);
+        const teams = Object.fromEntries(DEPARTMENT_IDS.map(id => {
+          const state = (runtime.results || []).find(row => row.department_id === id) || {};
+          const counts = Object.fromEntries((taskRows.results || []).filter(row => row.department_id === id).map(row => [row.status, Number(row.count) || 0]));
+          return [id, { id, label: DEPARTMENT_LABELS[id], status: state.last_status || "waiting-for-first-cycle", lastTickAt: state.last_tick_at || null, lastCompletedAt: state.last_completed_at || null, lastTaskId: state.last_task_id || null, lastError: state.last_error || null, counts }];
+        }));
+        return json({ runtimeConfigured: true, cycleMinutes: 5, departments: teams, executionModel: "shared-workers-ai-with-independent-department-queues" });
+      } catch (error) {
+        console.error("JARVIS department status failed:", String(error?.message || error).slice(0, 160));
+        return json({ error: "Runtime dos departamentos ainda não foi inicializado." }, 503);
+      }
+    }
+
+    if (isDepartmentTasksRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "Filas dos departamentos indisponíveis: D1 não está conectado." }, 503);
+      try {
+        const departmentId = url.searchParams.get("department");
+        if (departmentId && !DEPARTMENT_IDS.includes(departmentId)) return json({ error: "Departamento inválido." }, 400);
+        const result = departmentId
+          ? await env.DB.prepare("SELECT id, department_id, title, status, attempts, model, result, created_at, updated_at, completed_at, last_error FROM jarvis_department_tasks WHERE department_id = ? ORDER BY created_at DESC LIMIT 30").bind(departmentId).all()
+          : await env.DB.prepare("SELECT id, department_id, title, status, attempts, model, result, created_at, updated_at, completed_at, last_error FROM jarvis_department_tasks ORDER BY created_at DESC LIMIT 40").all();
+        const tasks = await Promise.all((result.results || []).map(async task => ({ ...task, title: (await decryptArchiveValue(task.title, env)).value, result: task.result ? (await decryptArchiveValue(task.result, env)).value : null })));
+        return json({ tasks, count: tasks.length, limit: departmentId ? 30 : 40 });
+      } catch (error) {
+        console.error("JARVIS department task listing failed:", String(error?.message || error).slice(0, 160));
+        return json({ error: "Não foi possível consultar as filas dos departamentos." }, 503);
       }
     }
 
@@ -492,6 +531,30 @@ export default {
         }
         console.error("JARVIS agent task enqueue failed:", String(error?.message || error).slice(0, 160));
         return json({ error: "Não foi possível adicionar a tarefa à fila." }, 503);
+      }
+    }
+
+
+    if (isDepartmentTasksRequest && request.method === "POST") {
+      if (!env.DB) return json({ error: "Filas dos departamentos indisponíveis: D1 não está conectado." }, 503);
+      const departmentId = typeof body.departmentId === "string" ? body.departmentId.trim() : "";
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+      if (!DEPARTMENT_IDS.includes(departmentId)) return json({ error: "Escolha revenue ou engineering." }, 400);
+      if (!title || title.length > 120 || !prompt || prompt.length > 5000) return json({ error: "Informe título (1–120 caracteres) e tarefa (1–5.000 caracteres)." }, 400);
+      const idempotencyKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
+      if (!idempotencyKey || !/^[a-zA-Z0-9._:-]{8,100}$/.test(idempotencyKey)) return json({ error: "Chave de idempotência inválida." }, 400);
+      const id = crypto.randomUUID();
+      const now = new Date().toISOString();
+      try {
+        const [encryptedTitle, encryptedPrompt] = await Promise.all([encryptArchiveValue(title, env), encryptArchiveValue(prompt, env)]);
+        await env.DB.prepare("INSERT INTO jarvis_department_tasks (id, department_id, title, prompt, status, attempts, idempotency_key, created_at, updated_at) VALUES (?, ?, ?, ?, 'queued', 0, ?, ?, ?) ON CONFLICT(idempotency_key) DO NOTHING")
+          .bind(id, departmentId, encryptedTitle, encryptedPrompt, idempotencyKey, now, now).run();
+        const task = await env.DB.prepare("SELECT id, department_id, status, created_at FROM jarvis_department_tasks WHERE idempotency_key = ?").bind(idempotencyKey).first();
+        return json({ accepted: true, task: { ...task, title, departmentLabel: DEPARTMENT_LABELS[departmentId] }, execution: "next-five-minute-department-cycle" }, 202);
+      } catch (error) {
+        console.error("JARVIS department task enqueue failed:", String(error?.message || error).slice(0, 160));
+        return json({ error: "Não foi possível adicionar a tarefa à fila do departamento." }, 503);
       }
     }
 

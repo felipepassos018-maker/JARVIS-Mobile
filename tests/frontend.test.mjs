@@ -15,6 +15,7 @@ const productionAvatar = await readFile(new URL("../public/avatar3d.js", import.
 const productionServiceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
 const departmentOverview = await readFile(new URL("../public/department-overview.js", import.meta.url), "utf8");
 const missionControl = await readFile(new URL("../public/agents.js", import.meta.url), "utf8");
+const missionHtml = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
 
 test("canonical external frontend scripts are valid JavaScript", () => {
@@ -255,8 +256,8 @@ test("GitHub Pages root redirects to the one canonical PWA and retires the old r
 });
 
 test("Mission Control offers iOS PWA push opt-in and a pending approval inbox", () => {
-  assert.match(mission, /id="enableNotifications"/);
-  assert.match(mission, /id="approvalList"/);
+  assert.match(missionHtml, /id="enableNotifications"/);
+  assert.match(missionHtml, /id="approvalList"/);
   assert.match(missionControl, /Notification\.requestPermission/);
   assert.match(missionControl, /pushManager\.subscribe/);
   assert.match(missionControl, /\/notifications\/subscribe/);

@@ -334,9 +334,9 @@ export default {
         const departmentId = url.searchParams.get("department");
         if (departmentId && !DEPARTMENT_IDS.includes(departmentId)) return json({ error: "Departamento inválido." }, 400);
         const result = departmentId
-          ? await env.DB.prepare("SELECT id, department_id, title, status, attempts, model, result, created_at, updated_at, completed_at, last_error FROM jarvis_department_tasks WHERE department_id = ? ORDER BY created_at DESC LIMIT 30").bind(departmentId).all()
-          : await env.DB.prepare("SELECT id, department_id, title, status, attempts, model, result, created_at, updated_at, completed_at, last_error FROM jarvis_department_tasks ORDER BY created_at DESC LIMIT 40").all();
-        const tasks = await Promise.all((result.results || []).map(async task => ({ ...task, title: (await decryptArchiveValue(task.title, env)).value, result: task.result ? (await decryptArchiveValue(task.result, env)).value : null })));
+          ? await env.DB.prepare("SELECT t.id, t.department_id, t.title, t.status, t.attempts, t.model, t.result, t.created_at, t.updated_at, t.completed_at, t.last_error, a.status AS approval_status FROM jarvis_department_tasks t LEFT JOIN jarvis_approvals a ON a.task_id = t.id WHERE t.department_id = ? ORDER BY t.created_at DESC LIMIT 30").bind(departmentId).all()
+          : await env.DB.prepare("SELECT t.id, t.department_id, t.title, t.status, t.attempts, t.model, t.result, t.created_at, t.updated_at, t.completed_at, t.last_error, a.status AS approval_status FROM jarvis_department_tasks t LEFT JOIN jarvis_approvals a ON a.task_id = t.id ORDER BY t.created_at DESC LIMIT 40").all();
+        const tasks = await Promise.all((result.results || []).map(async task => ({ ...task, status: task.status === "needs_approval" && task.approval_status ? task.approval_status : task.status, title: (await decryptArchiveValue(task.title, env)).value, result: task.result ? (await decryptArchiveValue(task.result, env)).value : null })));
         return json({ tasks, count: tasks.length, limit: departmentId ? 30 : 40 });
       } catch (error) {
         console.error("JARVIS department task listing failed:", String(error?.message || error).slice(0, 160));

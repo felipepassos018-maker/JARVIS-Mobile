@@ -1,5 +1,5 @@
-const CACHE='jarvis-mobile-v31';
-const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./avatar3d.js','./app.js','./styles.css','./income-studio.html'];
+const CACHE='jarvis-mobile-v32';
+const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./avatar3d.js','./app.js','./styles.css','./income-studio.html','./agents.html'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -30,10 +30,13 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(request)
         .then(response => {
-          if (response.ok) caches.open(CACHE).then(cache => cache.put('./index.html', response.clone()));
+          if (response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CACHE).then(cache => cache.put(request, copy)));
+          }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(async () => (await caches.match(request)) || (await caches.match('./index.html')))
     );
     return;
   }
@@ -42,7 +45,7 @@ self.addEventListener('fetch', event => {
     caches.match(request).then(cached => {
       if (cached) return cached;
       return fetch(request).then(response => {
-        if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));
+        if (response.ok) event.waitUntil(caches.open(CACHE).then(cache => cache.put(request, response.clone())));
         return response;
       });
     })

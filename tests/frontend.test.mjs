@@ -253,3 +253,14 @@ test("GitHub Pages root redirects to the one canonical PWA and retires the old r
   assert.match(rootCleanupWorker, /self\.registration\.unregister/);
   assert.match(rootCleanupWorker, /jarvis-mobile-/);
 });
+
+test("Mission Control offers iOS PWA push opt-in and a pending approval inbox", () => {
+  assert.match(mission, /id="enableNotifications"/);
+  assert.match(mission, /id="approvalList"/);
+  assert.match(missionControl, /Notification\.requestPermission/);
+  assert.match(missionControl, /pushManager\.subscribe/);
+  assert.match(missionControl, /\/notifications\/subscribe/);
+  assert.match(missionControl, /\/approvals\/decision/);
+  assert.match(productionServiceWorker, /addEventListener\("push"/);
+  assert.match(productionServiceWorker, /notificationclick/);
+});

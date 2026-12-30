@@ -98,12 +98,12 @@ export function getAgentProfile(taskClass) {
 export function resolveAgentProfileForTask(title, prompt, taskClass) {
   const text = (String(title || "") + " " + String(prompt || "")).normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
   const rules = [
-    [/\\b(financas?|financeiro|caixa|margem|custos?|pagamento|receita recebida)\\b/, "finance-administration"],
-    [/\\b(ux|ui|interface|acessibilidade|usabilidade|design mobile)\\b/, "experience-design"],
-    [/\\b(qualidade|auditoria|seguranca|vulnerabilidade|teste de regressao|prompt injection)\\b/, "quality-security"],
-    [/\\b(metricas?|conversao|automacao|indicadores|analytics|dados)\\b/, "data-automation"],
-    [/\\b(lead|cliente|prospeccao|vendas?|oportunidade comercial|proposta comercial)\\b/, "revenue-acquisition"],
-    [/\\b(entrega|briefing|escopo|satisfacao|atendimento|legendas|redacao)\\b/, "delivery-customer-success"]
+    [/\b(financas?|financeiro|caixa|margem|custos?|pagamento|receita recebida)\b/, "finance-administration"],
+    [/\b(ux|ui|interface|acessibilidade|usabilidade|design mobile)\b/, "experience-design"],
+    [/\b(qualidade|auditoria|seguranca|vulnerabilidade|teste de regressao|prompt injection)\b/, "quality-security"],
+    [/\b(metricas?|conversao|automacao|indicadores|analytics|dados)\b/, "data-automation"],
+    [/\b(lead|cliente|prospeccao|vendas?|oportunidade comercial|proposta comercial)\b/, "revenue-acquisition"],
+    [/\b(entrega|briefing|escopo|satisfacao|atendimento|legendas|redacao)\b/, "delivery-customer-success"]
   ];
   for (const [pattern, id] of rules) if (pattern.test(text)) return getAgentProfile(id);
   return getAgentProfile(taskClass);

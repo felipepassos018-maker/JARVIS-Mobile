@@ -1096,7 +1096,7 @@ test("department status endpoint exposes two separate server-side teams", async 
     { department_id: "revenue", last_status: "idle", last_tick_at: "2026-12-30T00:00:00.000Z" },
     { department_id: "engineering", last_status: "succeeded", last_tick_at: "2026-12-30T00:05:00.000Z" }
   ] } : { results: [] } }; } }; } };
-  const response = await worker.fetch(req("/departments/status"), { ...env, DB });
+  const response = await worker.fetch(req("/departments/status", { headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
   const data = await response.json();
   assert.equal(response.status, 200);
   assert.equal(data.departments.revenue.label, "Equipe de Receita");

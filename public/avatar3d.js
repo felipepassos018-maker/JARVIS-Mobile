@@ -50,7 +50,7 @@
  path(out,[[-.31,-.34],[-.25,-.48],[-.15,-.59],[0,-.64],[.15,-.59],[.25,-.48],[.31,-.34]],12);
  path(out,[[-.19,-.64],[-.18,-.78],[0,-.84],[.18,-.78],[.19,-.64]],12);
  // Fine listening/thinking accents orbit the temples only.
- if(listening||thinking){for(let side of [-1,1])for(let k=0;k<3;k++){const y=.02+k*.105+(listening?.012*pulse:0);path(out,[[side*.54,y],[side*(.58+.018*k),y+.025]],4)}}
+ if(listening||thinking){for(let side of [-1,1])for(let k=0;k<3;k++){const y=.02+k*.105+(listening ? .012*pulse : 0);path(out,[[side*.54,y],[side*(.58+.018*k),y+.025]],4)}}
  else{for(let side of [-1,1])arc(out,side*.54,.04,.012,.012,0,Math.PI*2,10)}
  return out}
 

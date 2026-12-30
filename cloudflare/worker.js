@@ -2,7 +2,7 @@ import { runAgentCycle } from "./agent-runtime.js";
 import { runDepartmentCycle, DEPARTMENT_IDS, DEPARTMENT_LABELS } from "./department-runtime.js";
 import { getVapidPublicKey, getNotificationStatus, savePushSubscription, listApprovals, decideApproval } from "./notification-runtime.js";
 import { CEO_GOVERNANCE_PROMPT } from "./ceo-governance.js";
-import { AGENT_PROFILES, getAgentProfile, validateAgentTaskInput } from "./agent-registry.js";
+import { AGENT_PROFILES, getAgentProfile, resolveAgentProfileForTask, validateAgentTaskInput } from "./agent-registry.js";
 import { createMission, listMissions, runMissionCycle } from "./mission-runtime.js";
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
 const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
@@ -597,7 +597,7 @@ export default {
       const taskClass = classifyTask(title + " " + prompt);
       const taskPolicy = validateAgentTaskInput(title, prompt);
       if (!taskPolicy.allowed) return json({ error: taskPolicy.reason, code: taskPolicy.code }, 403);
-      const assignedAgent = getAgentProfile(taskClass);
+      const assignedAgent = resolveAgentProfileForTask(title, prompt, taskClass);
       try {
         const [encryptedTitle, encryptedPrompt] = await Promise.all([encryptArchiveValue(title, env), encryptArchiveValue(prompt, env)]);
         await env.DB.prepare("INSERT INTO jarvis_agent_tasks (id, title, prompt, task_class, agent_id, status, attempts, idempotency_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)").bind(id, encryptedTitle, encryptedPrompt, taskClass, assignedAgent.id, "queued", idempotencyKey || null, now, now).run();

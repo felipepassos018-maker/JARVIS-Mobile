@@ -318,27 +318,10 @@ export default {
       catch { return json({ error: "Não foi possível consultar notificações." }, 503); }
     }
 
-    if (isNotificationSubscribeRequest && request.method === "POST") {
-      if (!env.DB) return json({ error: "D1 indisponível para salvar assinatura." }, 503);
-      try {
-        const result = await savePushSubscription(env, body.subscription);
-        return json(result, 201);
-      } catch (error) { return json({ error: String(error?.message || "Assinatura inválida.").slice(0, 160) }, 400); }
-    }
-
     if (isApprovalListRequest && request.method === "GET") {
       if (!env.DB) return json({ error: "D1 indisponível para consultar aprovações." }, 503);
       try { return json({ approvals: await listApprovals(env) }); }
       catch (error) { console.error("JARVIS approvals list failed:", String(error?.message || error).slice(0, 120)); return json({ error: "Não foi possível consultar aprovações." }, 503); }
-    }
-
-    if (isApprovalDecisionRequest && request.method === "POST") {
-      if (!env.DB) return json({ error: "D1 indisponível para registrar decisão." }, 503);
-      try {
-        const result = await decideApproval(env, body.id, body.decision, body.note || "");
-        if (!result.updated) return json(result, result.reason === "not-found" ? 404 : 409);
-        return json(result);
-      } catch (error) { return json({ error: String(error?.message || "Decisão inválida.").slice(0, 160) }, 400); }
     }
 
     if (isDepartmentTasksRequest && request.method === "GET") {
@@ -555,6 +538,26 @@ export default {
       return json({ error: "Envie um JSON válido." }, 400);
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "O corpo da requisição deve ser um objeto JSON." }, 400);
+
+    if (isNotificationSubscribeRequest && request.method === "POST") {
+      if (!env.DB) return json({ error: "D1 indisponível para salvar assinatura." }, 503);
+      try {
+        const result = await savePushSubscription(env, body.subscription);
+        return json(result, 201);
+      } catch (error) { return json({ error: String(error?.message || "Assinatura inválida.").slice(0, 160) }, 400); }
+    }
+
+
+    if (isApprovalDecisionRequest && request.method === "POST") {
+      if (!env.DB) return json({ error: "D1 indisponível para registrar decisão." }, 503);
+      try {
+        const result = await decideApproval(env, body.id, body.decision, body.note || "");
+        if (!result.updated) return json(result, result.reason === "not-found" ? 404 : 409);
+        return json(result);
+      } catch (error) { return json({ error: String(error?.message || "Decisão inválida.").slice(0, 160) }, 400); }
+    }
+
+
 
     if (isAgentTasksRequest && request.method === "POST") {
       if (!env.DB) return json({ error: "Fila de agentes indisponível: D1 não está conectado." }, 503);

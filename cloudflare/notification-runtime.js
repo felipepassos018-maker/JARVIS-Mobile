@@ -110,9 +110,6 @@ export async function createApprovalFromOutput(env, departmentId, taskId, output
   if (!jsonLine.startsWith("{")) return null;
   let payload;
   try { payload = JSON.parse(jsonLine); } catch { return null; }
-  if (!match) return null;
-  let payload;
-  try { payload = JSON.parse(match[1]); } catch { return null; }
   const title = typeof payload.title === "string" ? payload.title.trim().slice(0, 120) : "";
   const summary = typeof payload.summary === "string" ? payload.summary.trim().slice(0, 600) : "";
   const actionKind = typeof payload.actionKind === "string" ? payload.actionKind.trim().slice(0, 60) : "";

@@ -74,7 +74,8 @@ jobs:
             persistentMemoryConfigured: true,
             profileMemoryConfigured: true,
             memoryPersistenceAvailable: true,
-            memoryPersistenceStatus: "owner-conversation-api-ready"
+            memoryPersistenceStatus: "owner-conversation-api-ready",
+  departmentRuntimeConfigured: true
           };
           for (const [key, value] of Object.entries(required)) {
             if (health[key] !== value) throw new Error(`Health check ${key}: expected ${value}, received ${health[key]}`);

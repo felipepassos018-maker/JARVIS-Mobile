@@ -191,7 +191,8 @@ export default {
       let memoryReady = false;
       let profileMemoryReady = false;
       let agentRuntimeReady = false;
-      let departmentRuntimeReady = false;\n      let notificationsRuntimeReady = false;
+      let departmentRuntimeReady = false;
+      let notificationsRuntimeReady = false;
       if (env.DB) {
         try {
           const schema = await env.DB.prepare(
@@ -201,7 +202,8 @@ export default {
           memoryReady = tables.has("jarvis_conversations") && tables.has("jarvis_messages");
           profileMemoryReady = tables.has("jarvis_profile_memory");
           agentRuntimeReady = tables.has("jarvis_agent_tasks") && tables.has("jarvis_agent_runtime");
-          departmentRuntimeReady = tables.has("jarvis_department_tasks") && tables.has("jarvis_department_runtime");\n          notificationsRuntimeReady = tables.has("jarvis_push_config") && tables.has("jarvis_push_subscriptions") && tables.has("jarvis_approvals");
+          departmentRuntimeReady = tables.has("jarvis_department_tasks") && tables.has("jarvis_department_runtime");
+          notificationsRuntimeReady = tables.has("jarvis_push_config") && tables.has("jarvis_push_subscriptions") && tables.has("jarvis_approvals");
         } catch (error) {
           console.error("JARVIS D1 readiness probe failed:", String(error?.message || error).slice(0, 180));
         }

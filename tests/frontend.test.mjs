@@ -92,7 +92,7 @@ test("JARVIS uses one consistent voice profile instead of a distracting device v
 
 test("frontend diagnoses missing JARVIS session key and missing Portuguese TTS secret", () => {
   assert.match(html, /Voz neural pendente: falta DEEPGRAM_API_KEY/);
-  assert.match(html, /Digite a mesma JARVIS_ACCESS_KEY configurada no Cloudflare/);
+  assert.match(html, /sessionStorage\\.getItem\\("jarvis_access_key_session"\\)/);\n  assert.match(html, /Aguardando autenticação privada do núcleo/);
 });
 test("voice playback prefers protected Brazilian neural TTS and uses iOS-compatible audio playback", () => {
   assert.match(html, /API_URL\.replace\('\/chat','\/speak'\)/);
@@ -190,7 +190,7 @@ test("voice session keeps listening during neural playback and supports barge-in
 });
 
 test("authentication errors distinguish an unconfigured session from an unavailable AI core", () => {
-  assert.match(html, /esta sessão do aplicativo ainda não foi autenticada/);
+  assert.match(html, /Autenticação do núcleo indisponível/);
   assert.match(html, /Chave da sessão recusada/);
   assert.match(html, /document\.querySelector\('\.secure-settings'\)\.open=true/);
 });

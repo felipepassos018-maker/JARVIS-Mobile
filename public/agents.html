@@ -24,6 +24,12 @@
 <div class="row"><button class="primary" id="enqueue">Adicionar à fila segura</button><button id="refresh">Atualizar estado</button></div>
 <div class="statusline" id="submitStatus" aria-live="polite">Cada equipe tem fila e histórico independentes. Os ciclos automáticos rodam no Worker, sem depender do iPhone aberto.</div>
 </section>
+<section class="card wide" id="approvals">
+<div class="tag">03 / ALERTAS E APROVAÇÕES</div><h2>Você só precisa entrar quando houver uma decisão</h2>
+<p class="statusline" id="notificationStatus">Notificações ainda não configuradas neste iPhone.</p>
+<div class="row"><button class="primary" id="enableNotifications">Ativar notificações neste iPhone</button><button id="refreshApprovals">Atualizar aprovações</button></div>
+<div id="approvalList" class="empty">Nenhuma aprovação pendente.</div>
+</section>
 <section class="card wide"><div class="tag">02 / EXECUÇÃO E RESULTADOS</div><h2>Atividade recente</h2><div id="taskList" class="empty">Carregando tarefas…</div></section>
 </div>
 <p class="foot">Segurança: esta central não envia propostas, mensagens ou candidaturas e não movimenta dinheiro. O executor está limitado a análise, revisão, síntese e planejamento. A Equipe de Receita ainda não possui pesquisa web ativa; a Equipe Técnica recebe apenas um snapshot público e somente leitura do repositório. A fila exige autenticação do proprietário.</p>

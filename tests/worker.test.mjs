@@ -895,10 +895,11 @@ test("agent runtime status advertises the deployed three-task concurrency limit"
 
 test("mission control page is linked from the home screen and uses protected task APIs", async () => {
   const page = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
+  const missionScript = await readFile(new URL("../public/agents.js", import.meta.url), "utf8");
   const home = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   assert.match(home, /href="\.\/agents\.html"/);
-  assert.match(page, /\/departments\/status/);
-  assert.match(page, /\/departments\/tasks/);
+  assert.match(missionScript, /\/departments\/status/);
+  assert.match(missionScript, /\/departments\/tasks/);
   assert.match(page, /credentials:'same-origin'/);
   assert.match(page, /Adicionar à fila segura/);
 });
@@ -1086,8 +1087,9 @@ test("scheduled agent runtime processes up to three distinct tasks concurrently 
 test("GitHub Pages frontend routes core API traffic to the Cloudflare Worker", async () => {
   const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   const mission = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
+  const missionScript = await readFile(new URL("../public/agents.js", import.meta.url), "utf8");
   assert.ok(app.includes('API_URL="https://jarvis-core-api.felipepassos018.workers.dev/chat"'));
-  assert.ok(mission.includes('API="https://jarvis-core-api.felipepassos018.workers.dev"'));
+  assert.ok(missionScript.includes('API="https://jarvis-core-api.felipepassos018.workers.dev"'));
 });
 
 

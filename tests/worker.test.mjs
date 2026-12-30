@@ -105,7 +105,7 @@ test("voice interface uses one JARVIS identity, visible transcript, and iOS-comp
   const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
   assert.match(html, /Perfil vocal único J\.A\.R\.V\.I\.S\./);
   assert.doesNotMatch(html, /id="voiceChoice"|jarvis_voice_choice/);
-  assert.match(html, /new Audio\(activeAudioUrl\)/);
+  assert.match(html, /audioContext\.decodeAudioData/);
   assert.match(html, /language:'pt-BR'/);
   assert.match(html, /id="voiceTranscript"/);
   assert.match(html, /voice-session \.hero #voiceTranscript/);

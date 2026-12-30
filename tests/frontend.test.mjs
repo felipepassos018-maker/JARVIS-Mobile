@@ -13,15 +13,13 @@ const productionApp = await readFile(new URL("../public/app.js", import.meta.url
 const productionStyles = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");
 const productionAvatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
 const productionServiceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+const departmentOverview = await readFile(new URL("../public/department-overview.js", import.meta.url), "utf8");
+const missionControl = await readFile(new URL("../public/agents.js", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
 
-test("all inline frontend scripts are valid JavaScript", () => {
-  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
-    .map(match => match[1].trim())
-    .filter(Boolean);
-  assert.ok(scripts.length > 0, "expected at least one inline script");
-  for (const [index, source] of scripts.entries()) {
-    assert.doesNotThrow(() => new Function(source), `inline script ${index + 1} must parse`);
+test("canonical external frontend scripts are valid JavaScript", () => {
+  for (const [index, source] of [productionApp, productionAvatar, departmentOverview, missionControl].entries()) {
+    assert.doesNotThrow(() => new Function(source), `frontend script ${index + 1} must parse`);
   }
 });
 
@@ -72,7 +70,7 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v32/);
+  assert.match(serviceWorker, /jarvis-mobile-v33/);
   assert.ok(html.includes("RELEASE 2.0"));
   assert.match(html, /O que você lembra/);
 });
@@ -131,7 +129,7 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v32/);
+  assert.match(serviceWorker, /jarvis-mobile-v33/);
 });
 
 
@@ -162,7 +160,7 @@ test("Income Studio exists and is linked from the main PWA", async () => {
 });
 
 test("Income Studio is cached and release is versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v32/);
+  assert.match(serviceWorker, /jarvis-mobile-v33/);
   assert.ok(serviceWorker.includes("income-studio.html"));
   assert.ok(html.includes("RELEASE 2.0"));
 });
@@ -178,7 +176,7 @@ test("release 2.0 renders a reactive neural core for listening, thinking, and sp
   assert.match(html, /@keyframes neuralVoice/);
   assert.match(html, /Núcleo neural holográfico e reativo/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v32/);
+  assert.match(serviceWorker, /jarvis-mobile-v33/);
 });
 
 
@@ -217,7 +215,7 @@ test("Cloudflare production hologram is head-only and refreshes the PWA cache", 
   assert.match(productionAvatar, /canvas\.hidden=true/);
   assert.doesNotMatch(productionHtml, /M180 385 L180 414/);
   assert.match(productionStyles, /#avatar3d\{display:none!important\}/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v32/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v33/);
 });
 
 
@@ -227,7 +225,7 @@ test("production voice session keeps recognition available during speech and ret
   assert.match(productionApp, /if\(interim\.trim\(\)&&voiceSessionActive&&core\.classList\.contains\('speaking'\)\)\{touchVoiceSession\(\);interruptSpeechForBargeIn\(\)/);
   assert.match(productionApp, /if\(voiceSessionActive\)scheduleVoiceCapture\(500\);/);
   assert.match(productionStyles, /\.holo-face\{filter:grayscale\(1\)/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v32/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v33/);
 });
 
 

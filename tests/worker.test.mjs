@@ -1243,10 +1243,10 @@ test("approval marker creates an encrypted approval record and owner decisions a
   const listed = await listApprovals({ ...env, DB });
   assert.equal(listed[0].title, "Aprovar envio");
   assert.equal(listed[0].status, "pending");
-  const decision = await decideApproval({ ...env, DB }, created.id, "approved", "Autorizado para próxima etapa.");
+  const decision = await decideApproval({ ...env, DB }, created.id, "approved", "Autorizado para próxima etapa.", "ceo");
   assert.equal(decision.updated, true);
   assert.equal(decision.status, "approved");
-  assert.equal((await decideApproval({ ...env, DB }, created.id, "rejected")).reason, "already-decided");
+  assert.equal((await decideApproval({ ...env, DB }, created.id, "rejected", "", "ceo")).reason, "already-decided");
 });
 
 test("notification and approval endpoints require owner authentication", async () => {

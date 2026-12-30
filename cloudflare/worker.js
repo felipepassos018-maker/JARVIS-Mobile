@@ -2,6 +2,7 @@ import { runAgentCycle } from "./agent-runtime.js";
 import { runDepartmentCycle, DEPARTMENT_IDS, DEPARTMENT_LABELS } from "./department-runtime.js";
 import { getVapidPublicKey, getNotificationStatus, savePushSubscription, listApprovals, decideApproval } from "./notification-runtime.js";
 import { CEO_GOVERNANCE_PROMPT } from "./ceo-governance.js";
+import { getAgentProfile, validateAgentTaskInput } from "./agent-registry.js";
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
 const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
 const ALLOWED_ORIGINS = new Set([APP_ORIGIN, WORKER_ORIGIN]);
@@ -575,10 +576,13 @@ export default {
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
       const taskClass = classifyTask(title + " " + prompt);
+      const taskPolicy = validateAgentTaskInput(title, prompt);
+      if (!taskPolicy.allowed) return json({ error: taskPolicy.reason, code: taskPolicy.code }, 403);
+      const assignedAgent = getAgentProfile(taskClass);
       try {
         const [encryptedTitle, encryptedPrompt] = await Promise.all([encryptArchiveValue(title, env), encryptArchiveValue(prompt, env)]);
         await env.DB.prepare("INSERT INTO jarvis_agent_tasks (id, title, prompt, task_class, status, attempts, idempotency_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)").bind(id, encryptedTitle, encryptedPrompt, taskClass, "queued", idempotencyKey || null, now, now).run();
-        return json({ accepted: true, task: { id, title, taskClass, status: "queued", createdAt: now }, execution: "next-five-minute-cycle" }, 202);
+        return json({ accepted: true, task: { id, title, taskClass, agentId: assignedAgent.id, agentLabel: assignedAgent.label, status: "queued", createdAt: now }, execution: "next-five-minute-cycle", authority: "CEO > J.A.R.V.I.S. > agents" }, 202);
       } catch (error) {
         if (idempotencyKey) {
           try { const existing = await env.DB.prepare("SELECT id, status, created_at FROM jarvis_agent_tasks WHERE idempotency_key = ?").bind(idempotencyKey).first(); if (existing) return json({ accepted: true, duplicate: true, task: existing }, 200); } catch {}
@@ -595,6 +599,8 @@ export default {
       const title = typeof body.title === "string" ? body.title.trim() : "";
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
       if (!DEPARTMENT_IDS.includes(departmentId)) return json({ error: "Escolha revenue ou engineering." }, 400);
+      const taskPolicy = validateAgentTaskInput(title, prompt);
+      if (!taskPolicy.allowed) return json({ error: taskPolicy.reason, code: taskPolicy.code }, 403);
       if (!title || title.length > 120 || !prompt || prompt.length > 5000) return json({ error: "Informe título (1–120 caracteres) e tarefa (1–5.000 caracteres)." }, 400);
       const idempotencyKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
       if (!idempotencyKey || !/^[a-zA-Z0-9._:-]{8,100}$/.test(idempotencyKey)) return json({ error: "Chave de idempotência inválida." }, 400);

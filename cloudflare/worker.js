@@ -574,7 +574,7 @@ export default {
     if (isApprovalDecisionRequest && request.method === "POST") {
       if (!env.DB) return json({ error: "D1 indisponível para registrar decisão." }, 503);
       try {
-        const result = await decideApproval(env, body.id, body.decision, body.note || "");
+        const result = await decideApproval(env, body.id, body.decision, body.note || "", "ceo");
         if (!result.updated) return json(result, result.reason === "not-found" ? 404 : 409);
         return json(result);
       } catch (error) { return json({ error: String(error?.message || "Decisão inválida.").slice(0, 160) }, 400); }

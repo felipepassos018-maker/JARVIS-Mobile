@@ -5,6 +5,7 @@ import vm from "node:vm";
 
 const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
 const inlineScripts = [];
+const externalScripts = await Promise.all(["app.js","department-overview.js","agents.js"].map(path => readFile(new URL("../public/" + path, import.meta.url), "utf8")));
 let cursor = 0;
 while (true) {
   const open = html.indexOf("<script", cursor);
@@ -18,8 +19,7 @@ while (true) {
 }
 
 test("JARVIS inline browser script parses without syntax errors", () => {
-  assert.ok(inlineScripts.length > 0, "expected at least one inline script");
-  for (const source of inlineScripts) new vm.Script(source);
+  for (const source of [...inlineScripts, ...externalScripts]) new vm.Script(source);
 });
 
 test("JARVIS opens in neural presence mode and keeps chat in a separate tab", () => {
@@ -48,6 +48,8 @@ test("Cloudflare-hosted JARVIS detects Access from health and keeps legacy auth 
   const hostedHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(hostedHtml, /departmentOverview/);
+  assert.match(hostedHtml, /<script src="\.\/department-overview\.js" defer><\/script>/);
+  assert.doesNotMatch(hostedHtml, /<script>\s*\(/i);
   assert.match(hostedHtml, /<script src="\.\/app\.js" defer><\/script>/);
   assert.doesNotThrow(() => new vm.Script(appJs));
   assert.ok(appJs.includes('const API_URL="https://jarvis-core-api.felipepassos018.workers.dev/chat"'));
@@ -61,7 +63,7 @@ test("service worker never caches private API or memory responses", async () => 
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
-  assert.match(sw, /jarvis-mobile-v32/);
+  assert.match(sw, /jarvis-mobile-v33/);
 });
 
 test("hosted voice mode cannot remain stuck: idle and hard limits clean up all active work", async () => {

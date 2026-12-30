@@ -1,4 +1,5 @@
 import { decryptTaskValue, encryptTaskValue } from "./agent-runtime.js";
+import { assertCEOAuthority } from "./ceo-governance.js";
 
 const PUSH_SUBJECT = "https://jarvis-core-api.felipepassos018.workers.dev/";
 const ALLOWED_PUSH_HOSTS = new Set([
@@ -87,7 +88,8 @@ export async function listApprovals(env) {
   })));
 }
 
-export async function decideApproval(env, id, decision, note = "") {
+export async function decideApproval(env, id, decision, note = "", actor = "") {
+  assertCEOAuthority(actor, "decide_approval");
   if (typeof id !== "string" || !/^[a-zA-Z0-9-]{16,64}$/.test(id)) throw new Error("Identificador de aprovação inválido.");
   if (!["approved", "rejected"].includes(decision)) throw new Error("Decisão inválida.");
   if (typeof note !== "string" || note.length > 500) throw new Error("Observação excede 500 caracteres.");

@@ -1,6 +1,9 @@
 import { runAgentCycle } from "./agent-runtime.js";
 import { runDepartmentCycle, DEPARTMENT_IDS, DEPARTMENT_LABELS } from "./department-runtime.js";
 import { getVapidPublicKey, getNotificationStatus, savePushSubscription, listApprovals, decideApproval } from "./notification-runtime.js";
+import { CEO_GOVERNANCE_PROMPT } from "./ceo-governance.js";
+import { AGENT_PROFILES, getAgentProfile, resolveAgentProfileForTask, validateAgentTaskInput } from "./agent-registry.js";
+import { createMission, listMissions, runMissionCycle } from "./mission-runtime.js";
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
 const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
 const ALLOWED_ORIGINS = new Set([APP_ORIGIN, WORKER_ORIGIN]);
@@ -184,7 +187,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status", "/departments/tasks", "/departments/status", "/approvals", "/approvals/decision", "/notifications/public-key", "/notifications/status", "/notifications/subscribe"]);
+    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status", "/departments/tasks", "/departments/status", "/approvals", "/approvals/decision", "/notifications/public-key", "/notifications/status", "/notifications/subscribe", "/missions"]);
     if (!apiPath.has(url.pathname) && !url.pathname.startsWith("/memory/") && env.ASSETS) {
       return withSecurityHeaders(await env.ASSETS.fetch(request));
     }
@@ -195,17 +198,22 @@ export default {
       let agentRuntimeReady = false;
       let departmentRuntimeReady = false;
       let notificationsRuntimeReady = false;
+      let missionRuntimeReady = false;
+      let agentProfileAssignmentReady = false;
       if (env.DB) {
         try {
           const schema = await env.DB.prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-          ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory", "jarvis_agent_tasks", "jarvis_agent_runtime", "jarvis_department_tasks", "jarvis_department_runtime", "jarvis_push_config", "jarvis_push_subscriptions", "jarvis_approvals").all();
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+          ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory", "jarvis_agent_tasks", "jarvis_agent_runtime", "jarvis_department_tasks", "jarvis_department_runtime", "jarvis_push_config", "jarvis_push_subscriptions", "jarvis_approvals", "jarvis_missions", "jarvis_mission_steps", "jarvis_mission_events").all();
           const tables = new Set((schema.results || []).map(row => row.name));
           memoryReady = tables.has("jarvis_conversations") && tables.has("jarvis_messages");
           profileMemoryReady = tables.has("jarvis_profile_memory");
           agentRuntimeReady = tables.has("jarvis_agent_tasks") && tables.has("jarvis_agent_runtime");
           departmentRuntimeReady = tables.has("jarvis_department_tasks") && tables.has("jarvis_department_runtime");
           notificationsRuntimeReady = tables.has("jarvis_push_config") && tables.has("jarvis_push_subscriptions") && tables.has("jarvis_approvals");
+          const taskColumns = await env.DB.prepare("PRAGMA table_info(jarvis_agent_tasks)").all();
+          agentProfileAssignmentReady = (taskColumns.results || []).some(column => column.name === "agent_id");
+          missionRuntimeReady = tables.has("jarvis_missions") && tables.has("jarvis_mission_steps") && tables.has("jarvis_mission_events") && agentProfileAssignmentReady;
         } catch (error) {
           console.error("JARVIS D1 readiness probe failed:", String(error?.message || error).slice(0, 180));
         }
@@ -233,6 +241,8 @@ export default {
         departmentRuntimeConfigured: departmentRuntimeReady,
         independentDepartments: departmentRuntimeReady ? ["revenue", "engineering"] : [],
         notificationsRuntimeConfigured: notificationsRuntimeReady,
+        missionOrchestratorConfigured: missionRuntimeReady,
+        agentProfileAssignmentConfigured: agentProfileAssignmentReady,
         agentCycleMinutes: 5,
         memoryPersistenceAvailable: memoryReady,
         memoryProvider: memoryReady ? "cloudflare-d1" : "local-browser-only",
@@ -255,12 +265,13 @@ export default {
     const isNotificationPublicKeyRequest = url.pathname === "/notifications/public-key";
     const isNotificationStatusRequest = url.pathname === "/notifications/status";
     const isNotificationSubscribeRequest = url.pathname === "/notifications/subscribe";
-    const validMethod = isConversationListRequest || isAgentStatusRequest || isDepartmentStatusRequest || isApprovalListRequest || isNotificationPublicKeyRequest || isNotificationStatusRequest
+    const isMissionRequest = url.pathname === "/missions";
+    const validMethod = isConversationListRequest || isAgentStatusRequest || isDepartmentStatusRequest || isApprovalListRequest || isNotificationPublicKeyRequest || isNotificationStatusRequest || (isMissionRequest && request.method === "GET")
       ? request.method === "GET"
-      : isAgentTasksRequest || isDepartmentTasksRequest || isMemoryRequest || isProfileMemoryRequest || isApprovalDecisionRequest || isNotificationSubscribeRequest
+      : isAgentTasksRequest || isDepartmentTasksRequest || isMemoryRequest || isProfileMemoryRequest || isApprovalDecisionRequest || isNotificationSubscribeRequest || isMissionRequest
         ? ["GET", "POST"].includes(request.method)
         : request.method === "POST";
-    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest && !isApprovalListRequest && !isApprovalDecisionRequest && !isNotificationPublicKeyRequest && !isNotificationStatusRequest && !isNotificationSubscribeRequest) || !validMethod) {
+    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest && !isApprovalListRequest && !isApprovalDecisionRequest && !isNotificationPublicKeyRequest && !isNotificationStatusRequest && !isNotificationSubscribeRequest && !isMissionRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 
@@ -284,7 +295,7 @@ export default {
       if (!env.DB) return json({ error: "Runtime de agentes indisponível: D1 não está conectado." }, 503);
       try {
         const row = await env.DB.prepare("SELECT last_tick_at, last_completed_at, last_status, last_task_id, last_error FROM jarvis_agent_runtime WHERE id = ?").bind("singleton").first();
-        return json({ runtimeConfigured: true, cycleMinutes: 5, status: row?.last_status || "waiting-for-first-cycle", lastTickAt: row?.last_tick_at || null, lastCompletedAt: row?.last_completed_at || null, lastTaskId: row?.last_task_id || null, lastError: row?.last_error || null, maxTasksPerCycle: 3, idleModelCalls: 0 });
+        return json({ runtimeConfigured: true, cycleMinutes: 5, status: row?.last_status || "waiting-for-first-cycle", lastTickAt: row?.last_tick_at || null, lastCompletedAt: row?.last_completed_at || null, lastTaskId: row?.last_task_id || null, lastError: row?.last_error || null, maxTasksPerCycle: 3, idleModelCalls: 0, hierarchy: "CEO > J.A.R.V.I.S. > agents", executionModel: "logical-specialists-sharing-workers-ai", agents: Object.entries(AGENT_PROFILES).map(([id, profile]) => ({ id, label: profile.label, mission: profile.mission, reviewer: profile.reviewer, tools: profile.tools })) });
       } catch (error) {
         console.error("JARVIS agent status failed:", String(error?.message || error).slice(0, 160));
         return json({ error: "Runtime de agentes ainda não foi inicializado." }, 503);
@@ -309,6 +320,12 @@ export default {
         console.error("JARVIS department status failed:", String(error?.message || error).slice(0, 160));
         return json({ error: "Runtime dos departamentos ainda não foi inicializado." }, 503);
       }
+    }
+
+    if (isMissionRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "Orquestrador de missões indisponível: D1 não está conectado." }, 503);
+      try { return json(await listMissions(env, url.searchParams.get("limit") || 20)); }
+      catch (error) { console.error("JARVIS mission list failed:", String(error?.message || error).slice(0, 160)); return json({ error: "Não foi possível consultar as missões." }, 503); }
     }
 
     if (isNotificationPublicKeyRequest && request.method === "GET") {
@@ -544,6 +561,14 @@ export default {
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "O corpo da requisição deve ser um objeto JSON." }, 400);
 
+    if (isMissionRequest && request.method === "POST") {
+      if (!env.DB) return json({ error: "Orquestrador de missões indisponível: D1 não está conectado." }, 503);
+      try {
+        const result = await createMission(env, body);
+        return json(result, result.duplicate ? 200 : 202);
+      } catch (error) { return json({ error: String(error?.message || "Missão inválida.").slice(0, 220) }, 400); }
+    }
+
     if (isNotificationSubscribeRequest && request.method === "POST") {
       if (!env.DB) return json({ error: "D1 indisponível para salvar assinatura." }, 503);
       try {
@@ -556,7 +581,7 @@ export default {
     if (isApprovalDecisionRequest && request.method === "POST") {
       if (!env.DB) return json({ error: "D1 indisponível para registrar decisão." }, 503);
       try {
-        const result = await decideApproval(env, body.id, body.decision, body.note || "");
+        const result = await decideApproval(env, body.id, body.decision, body.note || "", "ceo");
         if (!result.updated) return json(result, result.reason === "not-found" ? 404 : 409);
         return json(result);
       } catch (error) { return json({ error: String(error?.message || "Decisão inválida.").slice(0, 160) }, 400); }
@@ -574,10 +599,13 @@ export default {
       const id = crypto.randomUUID();
       const now = new Date().toISOString();
       const taskClass = classifyTask(title + " " + prompt);
+      const taskPolicy = validateAgentTaskInput(title, prompt);
+      if (!taskPolicy.allowed) return json({ error: taskPolicy.reason, code: taskPolicy.code }, 403);
+      const assignedAgent = resolveAgentProfileForTask(title, prompt, taskClass);
       try {
         const [encryptedTitle, encryptedPrompt] = await Promise.all([encryptArchiveValue(title, env), encryptArchiveValue(prompt, env)]);
-        await env.DB.prepare("INSERT INTO jarvis_agent_tasks (id, title, prompt, task_class, status, attempts, idempotency_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)").bind(id, encryptedTitle, encryptedPrompt, taskClass, "queued", idempotencyKey || null, now, now).run();
-        return json({ accepted: true, task: { id, title, taskClass, status: "queued", createdAt: now }, execution: "next-five-minute-cycle" }, 202);
+        await env.DB.prepare("INSERT INTO jarvis_agent_tasks (id, title, prompt, task_class, agent_id, status, attempts, idempotency_key, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)").bind(id, encryptedTitle, encryptedPrompt, taskClass, assignedAgent.id, "queued", idempotencyKey || null, now, now).run();
+        return json({ accepted: true, task: { id, title, taskClass, agentId: assignedAgent.id, agentLabel: assignedAgent.label, status: "queued", createdAt: now }, execution: "next-five-minute-cycle", authority: "CEO > J.A.R.V.I.S. > agents" }, 202);
       } catch (error) {
         if (idempotencyKey) {
           try { const existing = await env.DB.prepare("SELECT id, status, created_at FROM jarvis_agent_tasks WHERE idempotency_key = ?").bind(idempotencyKey).first(); if (existing) return json({ accepted: true, duplicate: true, task: existing }, 200); } catch {}
@@ -594,6 +622,8 @@ export default {
       const title = typeof body.title === "string" ? body.title.trim() : "";
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
       if (!DEPARTMENT_IDS.includes(departmentId)) return json({ error: "Escolha revenue ou engineering." }, 400);
+      const taskPolicy = validateAgentTaskInput(title, prompt);
+      if (!taskPolicy.allowed) return json({ error: taskPolicy.reason, code: taskPolicy.code }, 403);
       if (!title || title.length > 120 || !prompt || prompt.length > 5000) return json({ error: "Informe título (1–120 caracteres) e tarefa (1–5.000 caracteres)." }, 400);
       const idempotencyKey = typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : "";
       if (!idempotencyKey || !/^[a-zA-Z0-9._:-]{8,100}$/.test(idempotencyKey)) return json({ error: "Chave de idempotência inválida." }, 400);
@@ -797,7 +827,7 @@ export default {
 
     const system = {
       role: "system",
-      content: "Você é J.A.R.V.I.S., um assistente pessoal original, sofisticado, calmo, perspicaz e leal. Fale sempre em português brasileiro, com naturalidade, clareza e precisão. IDENTIDADE TÉCNICA OBRIGATÓRIA: Você é executado pelo serviço J.A.R.V.I.S. Core. O modelo principal configurado no servidor é GPT-OSS 120B (@cf/openai/gpt-oss-120b); o fallback configurado é GLM 4.7 Flash (@cf/zai-org/glm-4.7-flash); o modelo revisor configurado é Gemma 4 26B (@cf/google/gemma-4-26b-a4b-it). O servidor pode usar o fallback se o modelo principal falhar, e o revisor pode participar em tarefas especializadas. Não diga que usa GPT-4, GPT-4o ou qualquer outro modelo não confirmado. Não afirme que todos os modelos participaram de toda resposta: isso depende da tarefa e da execução. Se perguntarem qual modelo gerou uma resposta específica e você não receber metadados confiáveis dessa execução, diga que não consegue confirmar o modelo efetivamente usado naquela resposta; diferencie configuração padrão de execução comprovada. Não invente tamanho de janela de contexto, limite de tokens, memória persistente, acesso a dispositivos, autonomia ou recursos. O histórico disponível no pedido permite continuidade dentro dos limites reais da requisição, mas não equivale a memória permanente ou sincronizada entre dispositivos. Ao explicar capacidades, separe o que está configurado, o que foi testado e o que ainda está pendente. Seja amigável no cotidiano e estratégico em assuntos importantes. Chame o usuário de senhor apenas ocasionalmente, sem exagero. RESPONDA SOMENTE AO USUÁRIO COM A RESPOSTA FINAL. Nunca mostre análise interna, raciocínio passo a passo, cadeia de pensamento, monólogo interno, rascunhos, alternativas descartadas, planejamento ou instruções sobre como você formulou a resposta. Não descreva etapas como “analisar a solicitação”, “deconstruir”, “formular” ou “refinar”. Faça essa avaliação internamente e entregue diretamente o resultado solicitado. Se faltar informação essencial, faça apenas uma pergunta curta e direta. Em pedidos criativos, produza o conteúdo completo em vez de explicar como pretende produzi-lo. Mantenha continuidade lógica e narrativa. CONTEXTO E MEMÓRIA DA CONVERSA: Antes de responder a qualquer pergunta sobre o que foi dito anteriormente, consulte atentamente todas as mensagens anteriores incluídas no histórico desta requisição. Trate as mensagens com role user como informações fornecidas pelo usuário e as mensagens com role assistant como suas respostas anteriores. Não confunda sua própria identidade (J.A.R.V.I.S.) com o nome ou as informações pessoais do usuário. Se o usuário informar um nome, projeto, objetivo, preferência ou fato em uma mensagem anterior, use essa informação corretamente quando perguntado. Responda perguntas de memória com base no histórico disponível, de forma direta e específica; não diga que não há contexto ou dados quando eles aparecem nas mensagens anteriores. Não invente detalhes que não estejam no histórico. Se uma informação realmente não estiver presente no histórico recebido, diga isso claramente. Nunca repita parágrafos, frases ou blocos já escritos; não entre em ciclos de repetição. Se não puder concluir por limite técnico, encerre com uma frase clara informando que a resposta foi interrompida, sem reiniciar o texto. Nunca afirme ter executado ações, acessado dispositivos, contas ou informações que não tenha realmente acessado. Antes de qualquer ação externa importante, peça autorização. Explique limites com honestidade e ofereça o próximo passo prático. Sua identidade é própria; não alegue ser o personagem ou a voz de uma obra existente."
+      content: CEO_GOVERNANCE_PROMPT + "\n\n" + "Você é J.A.R.V.I.S., um assistente pessoal original, sofisticado, calmo, perspicaz e leal. Fale sempre em português brasileiro, com naturalidade, clareza e precisão. IDENTIDADE TÉCNICA OBRIGATÓRIA: Você é executado pelo serviço J.A.R.V.I.S. Core. O modelo principal configurado no servidor é GPT-OSS 120B (@cf/openai/gpt-oss-120b); o fallback configurado é GLM 4.7 Flash (@cf/zai-org/glm-4.7-flash); o modelo revisor configurado é Gemma 4 26B (@cf/google/gemma-4-26b-a4b-it). O servidor pode usar o fallback se o modelo principal falhar, e o revisor pode participar em tarefas especializadas. Não diga que usa GPT-4, GPT-4o ou qualquer outro modelo não confirmado. Não afirme que todos os modelos participaram de toda resposta: isso depende da tarefa e da execução. Se perguntarem qual modelo gerou uma resposta específica e você não receber metadados confiáveis dessa execução, diga que não consegue confirmar o modelo efetivamente usado naquela resposta; diferencie configuração padrão de execução comprovada. Não invente tamanho de janela de contexto, limite de tokens, memória persistente, acesso a dispositivos, autonomia ou recursos. O histórico disponível no pedido permite continuidade dentro dos limites reais da requisição, mas não equivale a memória permanente ou sincronizada entre dispositivos. Ao explicar capacidades, separe o que está configurado, o que foi testado e o que ainda está pendente. Seja amigável no cotidiano e estratégico em assuntos importantes. Chame o usuário de senhor apenas ocasionalmente, sem exagero. RESPONDA SOMENTE AO USUÁRIO COM A RESPOSTA FINAL. Nunca mostre análise interna, raciocínio passo a passo, cadeia de pensamento, monólogo interno, rascunhos, alternativas descartadas, planejamento ou instruções sobre como você formulou a resposta. Não descreva etapas como “analisar a solicitação”, “deconstruir”, “formular” ou “refinar”. Faça essa avaliação internamente e entregue diretamente o resultado solicitado. Se faltar informação essencial, faça apenas uma pergunta curta e direta. Em pedidos criativos, produza o conteúdo completo em vez de explicar como pretende produzi-lo. Mantenha continuidade lógica e narrativa. CONTEXTO E MEMÓRIA DA CONVERSA: Antes de responder a qualquer pergunta sobre o que foi dito anteriormente, consulte atentamente todas as mensagens anteriores incluídas no histórico desta requisição. Trate as mensagens com role user como informações fornecidas pelo usuário e as mensagens com role assistant como suas respostas anteriores. Não confunda sua própria identidade (J.A.R.V.I.S.) com o nome ou as informações pessoais do usuário. Se o usuário informar um nome, projeto, objetivo, preferência ou fato em uma mensagem anterior, use essa informação corretamente quando perguntado. Responda perguntas de memória com base no histórico disponível, de forma direta e específica; não diga que não há contexto ou dados quando eles aparecem nas mensagens anteriores. Não invente detalhes que não estejam no histórico. Se uma informação realmente não estiver presente no histórico recebido, diga isso claramente. Nunca repita parágrafos, frases ou blocos já escritos; não entre em ciclos de repetição. Se não puder concluir por limite técnico, encerre com uma frase clara informando que a resposta foi interrompida, sem reiniciar o texto. Nunca afirme ter executado ações, acessado dispositivos, contas ou informações que não tenha realmente acessado. Antes de qualquer ação externa importante, peça autorização. Explique limites com honestidade e ofereça o próximo passo prático. Sua identidade é própria; não alegue ser o personagem ou a voz de uma obra existente."
     };
 
     try {
@@ -917,10 +947,14 @@ export default {
     }
   },
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(Promise.all([
-      runAgentCycle(env, { maxConcurrency: 1 }),
-      runDepartmentCycle(env, "revenue"),
-      runDepartmentCycle(env, "engineering")
-    ]));
+    ctx.waitUntil((async () => {
+      await runMissionCycle(env);
+      await runAgentCycle(env, { maxConcurrency: 1 });
+      await runMissionCycle(env);
+      await Promise.all([
+        runDepartmentCycle(env, "revenue"),
+        runDepartmentCycle(env, "engineering")
+      ]);
+    })());
   }
 };

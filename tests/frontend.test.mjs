@@ -71,7 +71,7 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v34/);
+  assert.match(serviceWorker, /jarvis-mobile-v35/);
   assert.ok(html.includes("RELEASE 2.0"));
   assert.match(html, /O que você lembra/);
 });
@@ -133,7 +133,7 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v34/);
+  assert.match(serviceWorker, /jarvis-mobile-v35/);
 });
 
 
@@ -164,7 +164,7 @@ test("Income Studio exists and is linked from the main PWA", async () => {
 });
 
 test("Income Studio is cached and release is versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v34/);
+  assert.match(serviceWorker, /jarvis-mobile-v35/);
   assert.ok(serviceWorker.includes("income-studio.html"));
   assert.ok(html.includes("RELEASE 2.0"));
 });
@@ -180,7 +180,7 @@ test("release 2.0 renders a reactive neural core for listening, thinking, and sp
   assert.match(html, /@keyframes neuralVoice/);
   assert.match(html, /Núcleo neural holográfico e reativo/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v34/);
+  assert.match(serviceWorker, /jarvis-mobile-v35/);
 });
 
 
@@ -218,7 +218,7 @@ test("Cloudflare production hologram is head-only and refreshes the PWA cache", 
   assert.match(productionAvatar, /canvas\.hidden=true/);
   assert.doesNotMatch(productionHtml, /M180 385 L180 414/);
   assert.match(productionStyles, /#avatar3d\{display:none!important\}/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v34/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v35/);
 });
 
 
@@ -228,7 +228,7 @@ test("production voice session keeps recognition available during speech and ret
   assert.match(productionApp, /if\(interim\.trim\(\)&&voiceSessionActive&&core\.classList\.contains\('speaking'\)\)\{touchVoiceSession\(\);interruptSpeechForBargeIn\(\)/);
   assert.match(productionApp, /if\(voiceSessionActive\)scheduleVoiceCapture\(500\);/);
   assert.match(productionStyles, /\.holo-face\{filter:grayscale\(1\)/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v34/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v35/);
 });
 
 
@@ -240,13 +240,15 @@ test("home exposes one background-department overview and a single mission-contr
   assert.match(productionHtml, /href="\.\/agents\.html"/);
 });
 
-test("Mission Control routes work to independent department queues", async () => {
+test("Mission Control creates persistent specialist missions and keeps department status visible", async () => {
   const mission = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
-  assert.match(mission, /id="department"/);
-  assert.match(mission, /Equipe de Receita/);
-  assert.match(mission, /Equipe Técnica/);
+  assert.match(mission, /id="agentProfile"/);
+  assert.match(mission, /Pesquisa de Mercado e Inteligência/);
+  assert.match(mission, /id="missionList"/);
+  assert.match(missionControl, /\/missions/);
   assert.match(missionControl, /\/departments\/tasks/);
   assert.match(missionControl, /\/departments\/status/);
+  assert.match(missionControl, /quality-security/);
 });
 
 test("GitHub Pages root redirects to the one canonical PWA and retires the old root cache", () => {

@@ -198,17 +198,19 @@ export default {
       let agentRuntimeReady = false;
       let departmentRuntimeReady = false;
       let notificationsRuntimeReady = false;
+      let missionRuntimeReady = false;
       if (env.DB) {
         try {
           const schema = await env.DB.prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-          ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory", "jarvis_agent_tasks", "jarvis_agent_runtime", "jarvis_department_tasks", "jarvis_department_runtime", "jarvis_push_config", "jarvis_push_subscriptions", "jarvis_approvals").all();
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+          ).bind("jarvis_conversations", "jarvis_messages", "jarvis_profile_memory", "jarvis_agent_tasks", "jarvis_agent_runtime", "jarvis_department_tasks", "jarvis_department_runtime", "jarvis_push_config", "jarvis_push_subscriptions", "jarvis_approvals", "jarvis_missions", "jarvis_mission_steps", "jarvis_mission_events").all();
           const tables = new Set((schema.results || []).map(row => row.name));
           memoryReady = tables.has("jarvis_conversations") && tables.has("jarvis_messages");
           profileMemoryReady = tables.has("jarvis_profile_memory");
           agentRuntimeReady = tables.has("jarvis_agent_tasks") && tables.has("jarvis_agent_runtime");
           departmentRuntimeReady = tables.has("jarvis_department_tasks") && tables.has("jarvis_department_runtime");
           notificationsRuntimeReady = tables.has("jarvis_push_config") && tables.has("jarvis_push_subscriptions") && tables.has("jarvis_approvals");
+          missionRuntimeReady = tables.has("jarvis_missions") && tables.has("jarvis_mission_steps") && tables.has("jarvis_mission_events");
         } catch (error) {
           console.error("JARVIS D1 readiness probe failed:", String(error?.message || error).slice(0, 180));
         }
@@ -236,6 +238,7 @@ export default {
         departmentRuntimeConfigured: departmentRuntimeReady,
         independentDepartments: departmentRuntimeReady ? ["revenue", "engineering"] : [],
         notificationsRuntimeConfigured: notificationsRuntimeReady,
+        missionOrchestratorConfigured: missionRuntimeReady,
         agentCycleMinutes: 5,
         memoryPersistenceAvailable: memoryReady,
         memoryProvider: memoryReady ? "cloudflare-d1" : "local-browser-only",

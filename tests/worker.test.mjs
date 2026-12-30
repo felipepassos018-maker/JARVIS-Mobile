@@ -1092,10 +1092,10 @@ test("GitHub Pages frontend routes core API traffic to the Cloudflare Worker", a
 
 
 test("department status endpoint exposes two separate server-side teams", async () => {
-  const DB = { prepare(sql) { return { bind() { return { all: async () => sql.includes("jarvis_department_runtime") ? { results: [
+  const DB = { prepare(sql) { const result = sql.includes("jarvis_department_runtime") ? { results: [
     { department_id: "revenue", last_status: "idle", last_tick_at: "2026-12-30T00:00:00.000Z" },
     { department_id: "engineering", last_status: "succeeded", last_tick_at: "2026-12-30T00:05:00.000Z" }
-  ] } : { results: [] } }; } }; } };
+  ] } : { results: [] }; return { all: async () => result, bind() { return { all: async () => result }; } }; } };
   const response = await worker.fetch(req("/departments/status", { headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
   const data = await response.json();
   assert.equal(response.status, 200);

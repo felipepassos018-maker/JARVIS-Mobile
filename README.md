@@ -71,7 +71,7 @@ A rota `/health` informa booleanos de configuração (`aiConfigured`, `ptBrVoice
 - Documentação da arquitetura e fases: `docs/ARCHITECTURE-INCOME-FIRST.md`.
 
 
-## Independent background departments (implementation in review)
+## Independent background departments (deployed)
 - The Cloudflare Cron Trigger wakes every five minutes; it does not depend on the iPhone or browser being open.
 - Revenue and Engineering have separate D1 queues, independent heartbeats and a daily idempotent task seed.
 - Both logical departments currently share the existing Workers AI binding/model pool; they are not separate model instances.
@@ -80,9 +80,15 @@ A rota `/health` informa booleanos de configuração (`aiConfigured`, `ptBrVoice
 - Migration `0005_independent_departments.sql` is applied by the existing Worker deployment workflow before publishing the Worker.
 
 
-## Push notifications and approvals (implementation in review)
-- The owner can opt in to Web Push from Mission Control after installing the PWA on the iPhone Home Screen and granting notification permission.
+## Push notifications and approvals (deployed; device opt-in pending)
+- The Worker deployment and D1 schema are live. The owner must still opt in to Web Push from Mission Control after installing the PWA on the iPhone Home Screen and granting notification permission.
 - VAPID private keys, push subscriptions and approval payloads are encrypted before storage in D1. Push messages contain only a generic alert; sensitive approval details remain behind owner authentication.
 - A department may emit `[[JARVIS_APPROVAL_REQUEST]]` with a one-line JSON payload. The Worker records a pending approval and sends a push alert to subscribed devices.
 - Approving or rejecting records the owner's decision only. It does not automatically send a message, submit an application, publish code, spend money or execute any external action.
 - Push delivery is best-effort and depends on the iOS PWA installation, notification permission and the push provider.
+
+
+## Preferred iPhone install origin
+For the smoothest Cloudflare Access authentication, open the same-origin Worker app directly in Safari before adding it to the Home Screen:
+`https://jarvis-core-api.felipepassos018.workers.dev/`
+The GitHub Pages root redirects to the canonical `public/` PWA copy.

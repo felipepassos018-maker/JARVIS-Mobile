@@ -2,7 +2,7 @@ import { runAgentCycle } from "./agent-runtime.js";
 import { runDepartmentCycle, DEPARTMENT_IDS, DEPARTMENT_LABELS } from "./department-runtime.js";
 import { getVapidPublicKey, getNotificationStatus, savePushSubscription, listApprovals, decideApproval } from "./notification-runtime.js";
 import { CEO_GOVERNANCE_PROMPT } from "./ceo-governance.js";
-import { getAgentProfile, validateAgentTaskInput } from "./agent-registry.js";
+import { AGENT_PROFILES, getAgentProfile, validateAgentTaskInput } from "./agent-registry.js";
 import { createMission, listMissions, runMissionCycle } from "./mission-runtime.js";
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
 const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
@@ -291,7 +291,7 @@ export default {
       if (!env.DB) return json({ error: "Runtime de agentes indisponível: D1 não está conectado." }, 503);
       try {
         const row = await env.DB.prepare("SELECT last_tick_at, last_completed_at, last_status, last_task_id, last_error FROM jarvis_agent_runtime WHERE id = ?").bind("singleton").first();
-        return json({ runtimeConfigured: true, cycleMinutes: 5, status: row?.last_status || "waiting-for-first-cycle", lastTickAt: row?.last_tick_at || null, lastCompletedAt: row?.last_completed_at || null, lastTaskId: row?.last_task_id || null, lastError: row?.last_error || null, maxTasksPerCycle: 3, idleModelCalls: 0 });
+        return json({ runtimeConfigured: true, cycleMinutes: 5, status: row?.last_status || "waiting-for-first-cycle", lastTickAt: row?.last_tick_at || null, lastCompletedAt: row?.last_completed_at || null, lastTaskId: row?.last_task_id || null, lastError: row?.last_error || null, maxTasksPerCycle: 3, idleModelCalls: 0, hierarchy: "CEO > J.A.R.V.I.S. > agents", executionModel: "logical-specialists-sharing-workers-ai", agents: Object.entries(AGENT_PROFILES).map(([id, profile]) => ({ id, label: profile.label, mission: profile.mission, reviewer: profile.reviewer, tools: profile.tools })) });
       } catch (error) {
         console.error("JARVIS agent status failed:", String(error?.message || error).slice(0, 160));
         return json({ error: "Runtime de agentes ainda não foi inicializado." }, 503);

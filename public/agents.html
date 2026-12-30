@@ -12,26 +12,27 @@
 <body><main>
 <div class="top"><div class="brand">J.A.R.V.I.S. / MISSION CONTROL</div><a href="./">← Voltar ao núcleo</a></div>
 <h1>Central de missões</h1>
-<p>Envie um objetivo para a fila privada do J.A.R.V.I.S., acompanhe a execução agendada e consulte os resultados. O runtime executa até três tarefas em paralelo por ciclo de cinco minutos.</p>
+<p>Crie missões persistentes, delegue a especialistas, acompanhe dependências e revise os resultados. A execução acontece no Worker em nuvem, sem depender do iPhone aberto.</p>
 <div class="grid">
 <section class="card"><div class="tag">RUNTIME</div><div class="metric" id="runtimeStatus">Verificando…</div><div class="statusline" id="runtimeDetail">Consultando o núcleo seguro.</div></section>
 <section class="card"><div class="tag">FILA</div><div class="metric" id="queueCount">—</div><div class="statusline" id="queueDetail">Aguardando leitura das tarefas.</div></section>
 <section class="card wide">
 <div class="tag">01 / NOVA MISSÃO</div><h2>O que você quer que o J.A.R.V.I.S. faça?</h2>
-<label for="department">Equipe responsável</label><select id="department"><option value="revenue">Equipe de Receita</option><option value="engineering" selected>Equipe Técnica</option></select>
+<label for="agentProfile">Agente principal</label><select id="agentProfile"><option value="revenue-acquisition">Aquisição de Receita</option><option value="delivery-customer-success">Entrega e Sucesso do Cliente</option><option value="market-intelligence" selected>Pesquisa de Mercado e Inteligência</option><option value="product-engineering">Produto e Engenharia</option><option value="experience-design">Experiência e Interface</option><option value="finance-administration">Finanças e Administração</option><option value="data-automation">Dados e Automação</option><option value="operations-coordination">Operações e Coordenação</option></select>
 <label for="taskTitle">Título</label><input id="taskTitle" maxlength="120" value="Planejar a próxima evolução do J.A.R.V.I.S.">
 <label for="taskPrompt">Objetivo e instruções</label><textarea id="taskPrompt" maxlength="5000" placeholder="Descreva o resultado esperado, contexto e limites.">Audite o estado atual do repositório JARVIS-Mobile, identifique a próxima melhoria técnica de maior impacto, proponha um plano seguro e verificável e liste os testes necessários. Não publique, envie mensagens, faça compras, assuma compromissos nem altere serviços externos.</textarea>
 <div class="row"><button class="primary" id="enqueue">Adicionar à fila segura</button><button id="refresh">Atualizar estado</button></div>
-<div class="statusline" id="submitStatus" aria-live="polite">Cada equipe tem fila e histórico independentes. Os ciclos automáticos rodam no Worker, sem depender do iPhone aberto.</div>
+<div class="statusline" id="submitStatus" aria-live="polite">O J.A.R.V.I.S. delegará a execução ao agente escolhido e, em seguida, a Qualidade & Segurança fará uma revisão independente.</div>
 </section>
 <section class="card wide" id="approvals">
-<div class="tag">03 / ALERTAS E APROVAÇÕES</div><h2>Você só precisa entrar quando houver uma decisão</h2>
+<div class="tag">04 / ALERTAS E APROVAÇÕES</div><h2>Você só precisa entrar quando houver uma decisão</h2>
 <p class="statusline" id="notificationStatus">Notificações ainda não configuradas neste iPhone.</p>
 <div class="row"><button class="primary" id="enableNotifications">Ativar notificações neste iPhone</button><button id="refreshApprovals">Atualizar aprovações</button></div>
 <p class="statusline">Aprovar registra sua decisão; não executa automaticamente uma mensagem, candidatura, compra, publicação ou outra ação externa.</p><div id="approvalList" class="empty">Nenhuma aprovação pendente.</div>
 </section>
-<section class="card wide"><div class="tag">02 / EXECUÇÃO E RESULTADOS</div><h2>Atividade recente</h2><div id="taskList" class="empty">Carregando tarefas…</div></section>
+<section class="card wide"><div class="tag">02 / MISSÕES PERSISTENTES</div><h2>Missões, etapas e revisões</h2><div id="missionList" class="empty">Carregando missões…</div></section>
+<section class="card wide"><div class="tag">03 / EXECUÇÃO E RESULTADOS</div><h2>Atividade recente</h2><div id="taskList" class="empty">Carregando tarefas…</div></section>
 </div>
-<p class="foot">Segurança: esta central não envia propostas, mensagens ou candidaturas e não movimenta dinheiro. O executor está limitado a análise, revisão, síntese e planejamento. A Equipe de Receita ainda não possui pesquisa web ativa; a Equipe Técnica recebe apenas um snapshot público e somente leitura do repositório. A fila exige autenticação do proprietário.</p>
+<p class="foot">Segurança: esta central não envia propostas, mensagens ou candidaturas e não movimenta dinheiro. Os nove perfis especializados compartilham o pool atual de Workers AI e não possuem ferramentas externas neste runtime. As duas filas departamentais atuais continuam separadas. A central exige autenticação do CEO.</p>
 </main>
 <script src="./agents.js" defer></script></body></html>

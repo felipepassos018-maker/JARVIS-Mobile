@@ -47,7 +47,7 @@ test("owner mission API creates a durable multi-agent mission", async () => {
   assert.equal(data.created, true);
   assert.equal(data.mission.stepCount, 2);
   assert.ok(DB.statements.some(item => item.batch === 3));
-  assert.ok(DB.statements.some(item => item.sql.includes("jarvis_mission_events")));
+  assert.ok(DB.statements.some(item => item.sql?.includes("jarvis_mission_events")));
 });
 
 test("mission API rejects an agent authority takeover request", async () => {

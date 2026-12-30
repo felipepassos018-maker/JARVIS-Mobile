@@ -266,7 +266,7 @@ export default {
       if (!env.DB) return json({ error: "Runtime de agentes indisponível: D1 não está conectado." }, 503);
       try {
         const row = await env.DB.prepare("SELECT last_tick_at, last_completed_at, last_status, last_task_id, last_error FROM jarvis_agent_runtime WHERE id = ?").bind("singleton").first();
-        return json({ runtimeConfigured: true, cycleMinutes: 5, status: row?.last_status || "waiting-for-first-cycle", lastTickAt: row?.last_tick_at || null, lastCompletedAt: row?.last_completed_at || null, lastTaskId: row?.last_task_id || null, lastError: row?.last_error || null, maxTasksPerCycle: 1, idleModelCalls: 0 });
+        return json({ runtimeConfigured: true, cycleMinutes: 5, status: row?.last_status || "waiting-for-first-cycle", lastTickAt: row?.last_tick_at || null, lastCompletedAt: row?.last_completed_at || null, lastTaskId: row?.last_task_id || null, lastError: row?.last_error || null, maxTasksPerCycle: 3, idleModelCalls: 0 });
       } catch (error) {
         console.error("JARVIS agent status failed:", String(error?.message || error).slice(0, 160));
         return json({ error: "Runtime de agentes ainda não foi inicializado." }, 503);

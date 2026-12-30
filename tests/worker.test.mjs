@@ -882,6 +882,26 @@ test("agent task API rejects oversized or empty task descriptions", async () => 
   assert.equal(huge.status, 400);
 });
 
+
+test("agent runtime status advertises the deployed three-task concurrency limit", async () => {
+  const DB = { prepare(sql) { return { bind() { return { first: async () => ({ last_tick_at: "2026-12-29T17:00:00.000Z", last_status: "idle" }) }; } }; } };
+  const r = await worker.fetch(req("/agents/status", { headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
+  const data = await r.json();
+  assert.equal(r.status, 200);
+  assert.equal(data.maxTasksPerCycle, 3);
+  assert.equal(data.cycleMinutes, 5);
+});
+
+test("mission control page is linked from the home screen and uses protected task APIs", async () => {
+  const page = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
+  const home = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(home, /href="\.\/agents\.html"/);
+  assert.match(page, /\/agents\/status/);
+  assert.match(page, /\/agents\/tasks/);
+  assert.match(page, /credentials:'same-origin'/);
+  assert.match(page, /Adicionar à fila segura/);
+});
+
 test("five-minute scheduler records idle heartbeats without spending model calls or changing completion time", async () => {
   const calls = [];
   const queries = [];
@@ -1059,4 +1079,12 @@ test("scheduled agent runtime processes up to three distinct tasks concurrently 
   assert.ok(claims.every(claim => claim.args[3] === 3));
   assert.ok(claims.every(claim => claim.sql.includes("SELECT COUNT(*) FROM jarvis_agent_tasks WHERE status = 'running'")));
   assert.equal(writes.filter(write => write.sql.includes("SET status = 'succeeded'")).length, 3);
+});
+
+
+test("GitHub Pages frontend routes core API traffic to the Cloudflare Worker", async () => {
+  const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  const mission = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
+  assert.ok(app.includes('API_URL="https://jarvis-core-api.felipepassos018.workers.dev/chat"'));
+  assert.ok(mission.includes('API="https://jarvis-core-api.felipepassos018.workers.dev"'));
 });

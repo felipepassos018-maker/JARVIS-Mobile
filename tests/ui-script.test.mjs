@@ -50,7 +50,7 @@ test("Cloudflare-hosted JARVIS detects Access from health and keeps legacy auth 
   assert.doesNotMatch(hostedHtml, /<script>/i);
   assert.match(hostedHtml, /<script src="\.\/app\.js" defer><\/script>/);
   assert.doesNotThrow(() => new vm.Script(appJs));
-  assert.match(appJs, /const API_URL=location\.origin\+"\/chat"/);
+  assert.ok(appJs.includes('const API_URL="https://jarvis-core-api.felipepassos018.workers.dev/chat"'));
   assert.match(appJs, /let accessMode=false/);
   assert.match(appJs, /data\.accessAuthConfigured===true/);
   assert.match(appJs, /Authorization.*Bearer.*key/);

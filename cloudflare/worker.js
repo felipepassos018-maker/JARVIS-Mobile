@@ -1,4 +1,5 @@
 import { runAgentCycle } from "./agent-runtime.js";
+import { handleWhatsAppWebhook } from "./whatsapp-webhook.js";
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
 const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
 const ALLOWED_ORIGINS = new Set([APP_ORIGIN, WORKER_ORIGIN]);
@@ -180,6 +181,7 @@ export default {
     }
 
     const url = new URL(request.url);
+    if (url.pathname === "/webhooks/whatsapp") return handleWhatsAppWebhook(request, env);
     const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status"]);
     if (!apiPath.has(url.pathname) && !url.pathname.startsWith("/memory/") && env.ASSETS) {
       return withSecurityHeaders(await env.ASSETS.fetch(request));

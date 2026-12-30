@@ -231,12 +231,15 @@ test("production voice session keeps recognition available during speech and ret
 });
 
 
-test("home exposes one background-department overview and a single mission-control entry point", () => {
+test("home exposes one background-department overview, latest reports, and a single mission-control entry point", () => {
   assert.match(productionHtml, /EQUIPES EM SEGUNDO PLANO/);
   assert.match(productionHtml, /departmentOverview/);
   assert.match(departmentOverview, /\/departments\/status/);
+  assert.match(departmentOverview, /\/departments\/tasks/);
+  assert.match(departmentOverview, /Último relatório/);
+  assert.match(departmentOverview, /needs_approval/);
   assert.match(productionHtml, /iPhone bloqueado/);
-  assert.match(productionHtml, /href="\.\/agents\.html"/);
+  assert.equal((productionHtml.match(/href="\.\/agents\.html"/g) || []).length, 1);
 });
 
 test("Mission Control routes work to independent department queues", async () => {

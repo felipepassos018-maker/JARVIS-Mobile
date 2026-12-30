@@ -22,11 +22,11 @@ test("new history facts override stale local memory",async()=>{const r=await wor
 test("normalizes Workers AI response",async()=>{const r=await worker.fetch(req("/chat",{method:"POST",body:{messages:[{role:"user",content:"Responda teste."}]}}),env);const d=await r.json();assert.equal(r.status,200);assert.equal(d.reply,"Resposta de teste.")});
 test("does not expose provider exception details",async()=>{const e={...env,AI:{run:async()=>{throw new Error("private provider detail")}}};const r=await worker.fetch(req("/chat",{method:"POST",body:{messages:[{role:"user",content:"teste"}]}}),e);const d=await r.json();assert.equal(r.status,502);assert.doesNotMatch(JSON.stringify(d),/private provider detail/)});
 
-test("PWA inline JavaScript parses", async () => {
-  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
-  assert.ok(scripts.length > 0, "index.html must contain an application script");
-  for (const script of scripts) assert.doesNotThrow(() => new Function(script));
+test("canonical PWA external scripts parse", async () => {
+  for (const path of ["app.js", "avatar3d.js", "department-overview.js", "agents.js"]) {
+    const source = await readFile(new URL("../public/" + path, import.meta.url), "utf8");
+    assert.doesNotThrow(() => new Function(source), path + " must parse");
+  }
 });
 test("service worker JavaScript parses", async () => {
   const source = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");

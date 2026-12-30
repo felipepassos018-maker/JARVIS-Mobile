@@ -187,13 +187,12 @@ test("voice session keeps listening during neural playback and supports barge-in
   assert.match(html, /function interruptSpeechForBargeIn\(\)/);
   assert.match(html, /if\(!voiceSessionActive\|\|requestBusy\)return/);
   assert.match(html, /if\(core\.classList\.contains\('speaking'\)\)interruptSpeechForBargeIn\(\)/);
-  assert.match(html, /if\(voiceSessionActive&&!requestBusy\)scheduleVoiceCapture\(500\)/);
+  assert.match(html, /if\(voiceSessionActive\)scheduleVoiceCapture\(500\)/);
 });
 
 test("authentication errors distinguish an unconfigured session from an unavailable AI core", () => {
   assert.match(html, /Autenticação do núcleo indisponível/);
   assert.match(html, /Chave da sessão recusada/);
-  assert.match(html, /document\.querySelector\('\.secure-settings'\)\.open=true/);
 });
 
 

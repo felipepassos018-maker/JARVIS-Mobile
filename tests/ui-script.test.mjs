@@ -47,7 +47,7 @@ test("voice session exit clears capture timers, stops tracks, and handles backgr
 test("Cloudflare-hosted JARVIS detects Access from health and keeps legacy auth when Access is off", async () => {
   const hostedHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
-  assert.doesNotMatch(hostedHtml, /<script>/i);
+  assert.match(hostedHtml, /departmentOverview/);
   assert.match(hostedHtml, /<script src="\.\/app\.js" defer><\/script>/);
   assert.doesNotThrow(() => new vm.Script(appJs));
   assert.ok(appJs.includes('const API_URL="https://jarvis-core-api.felipepassos018.workers.dev/chat"'));

@@ -2,16 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const worker = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
-const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
-const avatar3d = await readFile(new URL("../avatar3d.js", import.meta.url), "utf8");
+const serviceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+const avatar3d = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
 const productionHtml = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
 const productionApp = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
 const productionStyles = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");
 const productionAvatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
 const productionServiceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
-const manifest = JSON.parse(await readFile(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
+const manifest = JSON.parse(await readFile(new URL("../public/manifest.webmanifest", import.meta.url), "utf8"));
 
 test("all inline frontend scripts are valid JavaScript", () => {
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
@@ -70,7 +70,7 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v31/);
+  assert.match(serviceWorker, /jarvis-mobile-v32/);
   assert.ok(html.includes("RELEASE 2.0"));
   assert.match(html, /O que você lembra/);
 });
@@ -129,7 +129,7 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v31/);
+  assert.match(serviceWorker, /jarvis-mobile-v32/);
 });
 
 
@@ -147,7 +147,7 @@ test("release 1.5 hologram includes lip sync, blink, and continuous voice sessio
 
 
 test("Income Studio exists and is linked from the main PWA", async () => {
-  const income = await readFile(new URL("../income-studio.html", import.meta.url), "utf8");
+  const income = await readFile(new URL("../public/income-studio.html", import.meta.url), "utf8");
   assert.match(html, /href="\.\/income-studio\.html"/);
   assert.match(income, /id="makeOffer"/);
   assert.match(income, /id="saveLead"/);
@@ -160,7 +160,7 @@ test("Income Studio exists and is linked from the main PWA", async () => {
 });
 
 test("Income Studio is cached and release is versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v31/);
+  assert.match(serviceWorker, /jarvis-mobile-v32/);
   assert.ok(serviceWorker.includes("income-studio.html"));
   assert.ok(html.includes("RELEASE 2.0"));
 });
@@ -176,7 +176,7 @@ test("release 2.0 renders a reactive neural core for listening, thinking, and sp
   assert.match(html, /@keyframes neuralVoice/);
   assert.match(html, /Núcleo neural holográfico e reativo/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v31/);
+  assert.match(serviceWorker, /jarvis-mobile-v32/);
 });
 
 

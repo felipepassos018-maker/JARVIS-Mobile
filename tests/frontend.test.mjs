@@ -282,3 +282,20 @@ test("cinematic presence v3 assets are linked and cached", async () => {
   assert.ok(captions.includes("MutationObserver"));
   assert.ok(icon.includes("<svg"));
 });
+
+
+test("canonical Worker origin is selected automatically when opening from GitHub Pages", () => {
+  assert.match(productionApp, /if\\(location\\.hostname===["']felipepassos018-maker\\.github\\.io["']\\)\\{location\\.replace\\(["']https:\\/\\/jarvis-core-api\\.felipepassos018\\.workers\\.dev\\/["']\\)/);
+});
+
+test("word captions tokenize normal whitespace and load in the main interface", async () => {
+  const captions = await readFile(new URL("../public/presence-captions.js", import.meta.url), "utf8");
+  assert.match(captions, /source\\.match\\(\\/\\\\S\\+\\\\s\\*\\/gu\\)/);
+  assert.match(productionHtml, /presence-captions\\.js/);
+});
+
+test("cinematic hero grid reserves a dedicated row for the primary voice action", async () => {
+  const cinematic = await readFile(new URL("../public/experience-v3.css", import.meta.url), "utf8");
+  assert.match(cinematic, /grid-template-rows:auto minmax\\(300px,1fr\\) auto auto auto auto/);
+  assert.match(cinematic, /grid-template-rows:auto minmax\\(250px,1fr\\) auto auto auto auto/);
+});

@@ -104,5 +104,15 @@ test("cinematic WebGL holographic head is enabled with SVG fallback retained for
   assert.match(avatar, /canvas\.hidden=false/);
   assert.match(avatar, /fallback\.style\.opacity='0'/);
   assert.doesNotMatch(avatar, /if\(!canvas\)return;canvas\.hidden=true;if\(fallback\)fallback\.style\.opacity="1";return;/);
-  assert.match(sw, /jarvis-mobile-v37/);
+  assert.match(sw, /jarvis-mobile-v38/);
+});
+
+
+test("WebGL presence includes facial contours and expression-reactive mouth geometry", async () => {
+  const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+  assert.match(avatar, /Hairline and forehead contour/);
+  assert.match(avatar, /Brow, eyelid, iris and pupil geometry/);
+  assert.match(avatar, /Mouth contour reacts to real speaking state/);
+  assert.match(avatar, /if\(speaking\)/);
+  assert.match(avatar, /Fine listening\/thinking accents orbit the temples only/);
 });

@@ -244,10 +244,15 @@ export default {
     const isAgentTasksRequest = url.pathname === "/agents/tasks";
     const isAgentStatusRequest = url.pathname === "/agents/status";
     const isDepartmentTasksRequest = url.pathname === "/departments/tasks";
-    const isDepartmentStatusRequest = url.pathname === "/departments/status";\n    const isApprovalListRequest = url.pathname === "/approvals";\n    const isApprovalDecisionRequest = url.pathname === "/approvals/decision";\n    const isNotificationPublicKeyRequest = url.pathname === "/notifications/public-key";\n    const isNotificationStatusRequest = url.pathname === "/notifications/status";\n    const isNotificationSubscribeRequest = url.pathname === "/notifications/subscribe";
-    const validMethod = isConversationListRequest || isAgentStatusRequest || isDepartmentStatusRequest
+    const isDepartmentStatusRequest = url.pathname === "/departments/status";
+    const isApprovalListRequest = url.pathname === "/approvals";
+    const isApprovalDecisionRequest = url.pathname === "/approvals/decision";
+    const isNotificationPublicKeyRequest = url.pathname === "/notifications/public-key";
+    const isNotificationStatusRequest = url.pathname === "/notifications/status";
+    const isNotificationSubscribeRequest = url.pathname === "/notifications/subscribe";
+    const validMethod = isConversationListRequest || isAgentStatusRequest || isDepartmentStatusRequest || isApprovalListRequest || isNotificationPublicKeyRequest || isNotificationStatusRequest
       ? request.method === "GET"
-      : isAgentTasksRequest || isDepartmentTasksRequest || isMemoryRequest || isProfileMemoryRequest
+      : isAgentTasksRequest || isDepartmentTasksRequest || isMemoryRequest || isProfileMemoryRequest || isApprovalDecisionRequest || isNotificationSubscribeRequest
         ? ["GET", "POST"].includes(request.method)
         : request.method === "POST";
     if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest && !isApprovalListRequest && !isApprovalDecisionRequest && !isNotificationPublicKeyRequest && !isNotificationStatusRequest && !isNotificationSubscribeRequest) || !validMethod) {

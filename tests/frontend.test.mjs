@@ -299,3 +299,17 @@ test("cinematic hero grid reserves a dedicated row for the primary voice action"
   assert.match(cinematic, /grid-template-rows:auto minmax\(300px,1fr\) auto auto auto auto/);
   assert.match(cinematic, /grid-template-rows:auto minmax\(250px,1fr\) auto auto auto auto/);
 });
+
+
+test("voice-first home keeps the conversation as the default and relegates controls", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/experience-v3.css", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");
+  assert.match(html, /id="voiceImmersive"/);
+  assert.match(html, /id="secondaryToggle"/);
+  assert.match(html, /id="presenceTab"/);
+  assert.match(app, /secondaryToggle\?\.addEventListener/);
+  assert.match(css, /\.shell:not\(\.secondary-open\)>\.panel/);
+  assert.match(styles, /html\.webgl-avatar-ready #avatar3d/);
+});

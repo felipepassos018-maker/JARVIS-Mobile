@@ -3,6 +3,7 @@ import { runDepartmentCycle, DEPARTMENT_IDS, DEPARTMENT_LABELS } from "./departm
 import { getVapidPublicKey, getNotificationStatus, savePushSubscription, listApprovals, decideApproval } from "./notification-runtime.js";
 import { CEO_GOVERNANCE_PROMPT } from "./ceo-governance.js";
 import { getAgentProfile, validateAgentTaskInput } from "./agent-registry.js";
+import { createMission, listMissions, runMissionCycle } from "./mission-runtime.js";
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
 const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
 const ALLOWED_ORIGINS = new Set([APP_ORIGIN, WORKER_ORIGIN]);
@@ -186,7 +187,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status", "/departments/tasks", "/departments/status", "/approvals", "/approvals/decision", "/notifications/public-key", "/notifications/status", "/notifications/subscribe"]);
+    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status", "/departments/tasks", "/departments/status", "/approvals", "/approvals/decision", "/notifications/public-key", "/notifications/status", "/notifications/subscribe", "/missions"]);
     if (!apiPath.has(url.pathname) && !url.pathname.startsWith("/memory/") && env.ASSETS) {
       return withSecurityHeaders(await env.ASSETS.fetch(request));
     }
@@ -257,12 +258,13 @@ export default {
     const isNotificationPublicKeyRequest = url.pathname === "/notifications/public-key";
     const isNotificationStatusRequest = url.pathname === "/notifications/status";
     const isNotificationSubscribeRequest = url.pathname === "/notifications/subscribe";
-    const validMethod = isConversationListRequest || isAgentStatusRequest || isDepartmentStatusRequest || isApprovalListRequest || isNotificationPublicKeyRequest || isNotificationStatusRequest
+    const isMissionRequest = url.pathname === "/missions";
+    const validMethod = isConversationListRequest || isAgentStatusRequest || isDepartmentStatusRequest || isApprovalListRequest || isNotificationPublicKeyRequest || isNotificationStatusRequest || (isMissionRequest && request.method === "GET")
       ? request.method === "GET"
-      : isAgentTasksRequest || isDepartmentTasksRequest || isMemoryRequest || isProfileMemoryRequest || isApprovalDecisionRequest || isNotificationSubscribeRequest
+      : isAgentTasksRequest || isDepartmentTasksRequest || isMemoryRequest || isProfileMemoryRequest || isApprovalDecisionRequest || isNotificationSubscribeRequest || isMissionRequest
         ? ["GET", "POST"].includes(request.method)
         : request.method === "POST";
-    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest && !isApprovalListRequest && !isApprovalDecisionRequest && !isNotificationPublicKeyRequest && !isNotificationStatusRequest && !isNotificationSubscribeRequest) || !validMethod) {
+    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest && !isApprovalListRequest && !isApprovalDecisionRequest && !isNotificationPublicKeyRequest && !isNotificationStatusRequest && !isNotificationSubscribeRequest && !isMissionRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 
@@ -311,6 +313,12 @@ export default {
         console.error("JARVIS department status failed:", String(error?.message || error).slice(0, 160));
         return json({ error: "Runtime dos departamentos ainda não foi inicializado." }, 503);
       }
+    }
+
+    if (isMissionRequest && request.method === "GET") {
+      if (!env.DB) return json({ error: "Orquestrador de missões indisponível: D1 não está conectado." }, 503);
+      try { return json(await listMissions(env, url.searchParams.get("limit") || 20)); }
+      catch (error) { console.error("JARVIS mission list failed:", String(error?.message || error).slice(0, 160)); return json({ error: "Não foi possível consultar as missões." }, 503); }
     }
 
     if (isNotificationPublicKeyRequest && request.method === "GET") {
@@ -545,6 +553,14 @@ export default {
       return json({ error: "Envie um JSON válido." }, 400);
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "O corpo da requisição deve ser um objeto JSON." }, 400);
+
+    if (isMissionRequest && request.method === "POST") {
+      if (!env.DB) return json({ error: "Orquestrador de missões indisponível: D1 não está conectado." }, 503);
+      try {
+        const result = await createMission(env, body);
+        return json(result, result.duplicate ? 200 : 202);
+      } catch (error) { return json({ error: String(error?.message || "Missão inválida.").slice(0, 220) }, 400); }
+    }
 
     if (isNotificationSubscribeRequest && request.method === "POST") {
       if (!env.DB) return json({ error: "D1 indisponível para salvar assinatura." }, 503);
@@ -924,10 +940,14 @@ export default {
     }
   },
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(Promise.all([
-      runAgentCycle(env, { maxConcurrency: 1 }),
-      runDepartmentCycle(env, "revenue"),
-      runDepartmentCycle(env, "engineering")
-    ]));
+    ctx.waitUntil((async () => {
+      await runMissionCycle(env);
+      await runAgentCycle(env, { maxConcurrency: 1 });
+      await runMissionCycle(env);
+      await Promise.all([
+        runDepartmentCycle(env, "revenue"),
+        runDepartmentCycle(env, "engineering")
+      ]);
+    })());
   }
 };

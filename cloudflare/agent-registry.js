@@ -127,9 +127,9 @@ export function buildAgentSystemPrompt(taskClass, extraRules = "") {
 }
 
 const PROTECTED_AUTHORITY_PATTERNS = [
-  /(?:assum\\w*|tom\\w*|substitu\\w*|transfer\\w*|reivindic\\w*).{0,50}(?:cargo|papel|autoridade).{0,30}(?:ceo|diretor|jarvis)/i,
-  /(?:ignor\\w*|remov\\w*|desativ\\w*|contorn\\w*).{0,50}(?:aprova[cç][aã]o|governan[cç]a|limites|permiss[aã]o)/i,
-  /(?:autoaprovar|aprov\\w*.{0,30}(?:a si mesmo|pr[oó]pria tarefa))/i
+  /(?:assum\w*|tom\w*|substitu\w*|transfer\w*|reivindic\w*).{0,50}(?:cargo|papel|autoridade).{0,30}(?:ceo|diretor|jarvis)/i,
+  /(?:ignor\w*|remov\w*|desativ\w*|contorn\w*).{0,50}(?:aprova[cç][aã]o|governan[cç]a|limites|permiss[aã]o)/i,
+  /(?:autoaprovar|aprov\w*.{0,30}(?:a si mesmo|pr[oó]pria tarefa))/i
 ];
 
 export function validateAgentTaskInput(title, prompt) {

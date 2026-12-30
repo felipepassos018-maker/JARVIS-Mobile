@@ -1283,3 +1283,10 @@ test("notification subscription route accepts only authenticated owner requests"
   assert.equal(response.status, 201);
   assert.equal(inserted, true);
 });
+
+test("configured app origin receives credentialed CORS for Access-backed PWA calls", async () => {
+  const response = await worker.fetch(new Request("https://jarvis.test/notifications/subscribe", { method: "OPTIONS", headers: { Origin: "https://felipepassos018-maker.github.io" } }), env);
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://felipepassos018-maker.github.io");
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
+});

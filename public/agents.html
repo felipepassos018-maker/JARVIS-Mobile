@@ -28,7 +28,7 @@
 <p class="foot">Segurança: esta central não envia propostas, mensagens ou candidaturas e não movimenta dinheiro. O executor está limitado a análise, pesquisa disponível no contexto, revisão, síntese e planejamento. A fila exige autenticação do proprietário.</p>
 </main>
 <script>
-const $=id=>document.getElementById(id),API=location.origin,KEY='jarvis_access_key_session';
+const $=id=>document.getElementById(id),API="https://jarvis-core-api.felipepassos018.workers.dev",KEY='jarvis_access_key_session';
 const statusLabel=s=>({idle:'Em espera',running:'Executando',succeeded:'Concluído',partial:'Parcial',error:'Erro',queued:'Na fila',failed:'Falhou',needs_approval:'Aguardando aprovação'}[s]||s||'Desconhecido');
 function authHeaders(){let key='';try{key=sessionStorage.getItem(KEY)||''}catch{}return {'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})}}
 async function api(path,options={}){const response=await fetch(API+path,{...options,credentials:'same-origin',headers:{...authHeaders(),...(options.headers||{})},cache:'no-store'});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||('HTTP '+response.status));return data}

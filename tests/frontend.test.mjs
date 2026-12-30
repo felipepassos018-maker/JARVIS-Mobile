@@ -90,14 +90,15 @@ test("JARVIS uses one consistent voice profile instead of a distracting device v
 
 test("frontend diagnoses missing JARVIS session key and missing Portuguese TTS secret", () => {
   assert.match(html, /Voz neural pendente: falta DEEPGRAM_API_KEY/);
-  assert.match(html, /sessionStorage\\.getItem\\("jarvis_access_key_session"\\)/);\n  assert.match(html, /Aguardando autenticação privada do núcleo/);
+  assert.match(html, /sessionStorage\.getItem\("jarvis_access_key_session"\)/);
+  assert.match(html, /Aguardando autenticação privada do núcleo/);
 });
 test("voice playback prefers protected Brazilian neural TTS and uses iOS-compatible audio playback", () => {
-  assert.match(html, /API_URL\.replace\('\/chat','\/speak'\)/);
-  assert.match(html, /'Authorization':'Bearer '\+key/);
+  assert.match(html, /API_URL\.replace\('\\/chat','\\/speak'\)/);
+  assert.match(html, /'Authorization':'Bearer '\\+key/);
   assert.match(html, /language:'pt-BR'/);
-  assert.match(html, /new Audio\(activeAudioUrl\)/);
-  assert.match(html, /await audio\.play\(\)/);
+  assert.match(html, /audioContext\.decodeAudioData/);
+  assert.match(html, /source\.start\(0\)/);
   assert.match(html, /function unlockAudio\(\)/);
   assert.match(html, /Usando contingência local do iPhone/);
   assert.match(html, /id="voiceTranscript"/);
@@ -106,6 +107,7 @@ test("voice playback prefers protected Brazilian neural TTS and uses iOS-compati
 
 
 test("release 1.7 renders a procedural 3D face with WebGL and keeps the SVG fallback", () => {
+
   assert.match(html, /id="avatar3d"/);
   assert.match(html, /avatar3d\.js/);
   assert.match(avatar3d, /getContext\("webgl"/);

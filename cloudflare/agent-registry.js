@@ -90,7 +90,8 @@ const TASK_PROFILE = Object.freeze({
 });
 
 export function getAgentProfile(taskClass) {
-  const id = TASK_PROFILE[String(taskClass || "").toLowerCase()] || "operations-coordination";
+  const key = String(taskClass || "").toLowerCase();
+  const id = Object.hasOwn(AGENT_PROFILES, key) ? key : (TASK_PROFILE[key] || "operations-coordination");
   return { id, ...AGENT_PROFILES[id] };
 }
 

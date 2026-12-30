@@ -227,3 +227,21 @@ test("production voice session keeps recognition available during speech and ret
   assert.match(productionStyles, /\.holo-face\{filter:grayscale\(1\)/);
   assert.match(productionServiceWorker, /jarvis-mobile-v32/);
 });
+
+
+test("home exposes one background-department overview and a single mission-control entry point", () => {
+  assert.match(productionHtml, /EQUIPES EM SEGUNDO PLANO/);
+  assert.match(productionHtml, /departmentOverview/);
+  assert.match(productionHtml, /\/departments\/status/);
+  assert.match(productionHtml, /iPhone bloqueado/);
+  assert.match(productionHtml, /href="\.\/agents\.html"/);
+});
+
+test("Mission Control routes work to independent department queues", async () => {
+  const mission = await readFile(new URL("../public/agents.html", import.meta.url), "utf8");
+  assert.match(mission, /id="department"/);
+  assert.match(mission, /Equipe de Receita/);
+  assert.match(mission, /Equipe Técnica/);
+  assert.match(mission, /\/departments\/tasks/);
+  assert.match(mission, /\/departments\/status/);
+});

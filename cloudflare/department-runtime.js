@@ -110,11 +110,11 @@ async function runOneDepartmentTask(env, departmentId, now) {
     const taskStatus = approval ? "needs_approval" : "succeeded";
     const completedAt = new Date().toISOString();
     const encryptedOutput = await encryptTaskValue(output.slice(0, 12000), env);
-    await env.DB.prepare("UPDATE jarvis_department_tasks SET status = 'succeeded', result = ?, model = ?, completed_at = ?, lease_until = NULL, updated_at = ?, last_error = NULL WHERE id = ? AND status = 'running'")
-      .bind(encryptedOutput, model, completedAt, completedAt, task.id).run();
-    await env.DB.prepare("INSERT INTO jarvis_department_runtime (department_id, last_tick_at, last_completed_at, last_status, last_task_id, last_error) VALUES (?, ?, ?, 'succeeded', ?, NULL) ON CONFLICT(department_id) DO UPDATE SET last_tick_at = excluded.last_tick_at, last_completed_at = excluded.last_completed_at, last_status = 'succeeded', last_task_id = excluded.last_task_id, last_error = NULL")
-      .bind(departmentId, completedAt, completedAt, task.id).run();
-    return { status: "succeeded", taskId: task.id };
+    await env.DB.prepare("UPDATE jarvis_department_tasks SET status = ?, result = ?, model = ?, completed_at = ?, lease_until = NULL, updated_at = ?, last_error = NULL WHERE id = ? AND status = 'running'")
+      .bind(taskStatus, encryptedOutput, model, completedAt, completedAt, task.id).run();
+    await env.DB.prepare("INSERT INTO jarvis_department_runtime (department_id, last_tick_at, last_completed_at, last_status, last_task_id, last_error) VALUES (?, ?, ?, ?, ?, NULL) ON CONFLICT(department_id) DO UPDATE SET last_tick_at = excluded.last_tick_at, last_completed_at = excluded.last_completed_at, last_status = excluded.last_status, last_task_id = excluded.last_task_id, last_error = NULL")
+      .bind(departmentId, completedAt, completedAt, taskStatus, task.id).run();
+    return { status: taskStatus, taskId: task.id, approvalId: approval?.id || null };
   } catch (error) {
     const safeError = "Falha ao executar ciclo do departamento; consulte os logs protegidos do Worker.";
     console.error("JARVIS department cycle failed:", departmentId, safeError);

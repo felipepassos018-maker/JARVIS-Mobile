@@ -900,7 +900,7 @@ test("mission control page is linked from the home screen and uses protected tas
   assert.match(home, /href="\.\/agents\.html"/);
   assert.match(missionScript, /\/departments\/status/);
   assert.match(missionScript, /\/departments\/tasks/);
-  assert.match(page, /credentials:'same-origin'/);
+  assert.match(missionScript, /credentials:'same-origin'/);
   assert.match(page, /Adicionar à fila segura/);
 });
 

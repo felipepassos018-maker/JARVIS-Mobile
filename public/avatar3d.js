@@ -1,5 +1,5 @@
 (() => {
- const canvas=document.getElementById("avatar3d"),fallback=document.querySelector(".holo-face");if(!canvas)return;canvas.hidden=true;if(fallback)fallback.style.opacity="1";return;
+ const canvas=document.getElementById("avatar3d"),fallback=document.querySelector(".holo-face");if(!canvas)return;canvas.hidden=true;if(fallback)fallback.style.opacity="1";
  const gl=canvas.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:false});if(!gl){canvas.hidden=true;return}
  const vs=[
  'attribute vec3 aPosition; attribute vec3 aNormal; uniform float uYaw; uniform float uPitch; uniform float uAlpha; uniform float uLine; varying float vLight;',

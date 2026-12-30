@@ -10,7 +10,7 @@
     paragraph.dataset.wordMotion = "1";
     paragraph.setAttribute("aria-label", source);
     const fragment = document.createDocumentFragment();
-    const words = source.match(/\\S+\\s*/gu) || [source];
+    const words = source.match(/\S+\s*/gu) || [source];
     words.forEach((word, index) => {
       const span = document.createElement("span");
       span.className = "jarvis-word";

@@ -1187,7 +1187,8 @@ test("department runtime executes and encrypts a task within its own queue", asy
   assert.ok(writes.some(item => item.sql.includes("INSERT INTO jarvis_department_runtime")));
   const completion = writes.find(item => item.sql.includes("SET status = ?, result = ?"));
   assert.ok(completion);
-  assert.equal(completion.args[0], "succeeded");\n  assert.match(completion.args[1], /^jenc:v1:/);
+  assert.equal(completion.args[0], "succeeded");
+  assert.match(completion.args[1], /^jenc:v1:/);
 });
 
 test("VAPID public key is generated while the private JWK is encrypted in D1", async () => {

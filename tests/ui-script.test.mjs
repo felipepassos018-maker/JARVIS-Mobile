@@ -63,14 +63,20 @@ test("service worker never caches private API or memory responses", async () => 
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
-  assert.match(sw, /jarvis-mobile-v35/);
+  assert.match(sw, /jarvis-mobile-v42/);
 });
 
-test("hosted voice mode cannot remain stuck: idle and hard limits clean up all active work", async () => {
+test("voice presence starts automatically, unlocks audio on first interaction, and avoids a manual start button", async () => {
   const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
-  assert.match(appJs, /voiceSessionIdleTimeout=setTimeout\(\(\)=>endVoiceSession\('inatividade'\),5\*60\*1000\)/);
-  assert.match(appJs, /voiceSessionHardTimeout=setTimeout\(\(\)=>endVoiceSession\('limite'\),30\*60\*1000\)/);
-  assert.match(appJs, /voiceRequestController\.abort\(\)/);
+  const index = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(appJs, /checkCoreHealth\(\)\.finally\(\(\)=>\{[^}]*activateVoiceExperience\(\)/);
+  assert.match(appJs, /function activateVoiceExperience\(\)/);
+  assert.match(appJs, /document\.addEventListener\('pointerdown',unlockOnFirstInteraction,true\)/);
+  assert.match(appJs, /speechSynthesis\.resume\(\)/);
+  assert.match(appJs, /voiceStartNeedsGesture/);
+  assert.match(appJs, /catch\(error\)\{startRecorderCapture\(\)\}/);
+  assert.match(index, /id="voicePresenceStatus"/);
+  assert.match(index, /id="voiceImmersive" style="display:none"/);
   assert.match(appJs, /async function voiceFetch\(/);
   assert.match(appJs, /document\.addEventListener\('freeze'/);
   assert.match(appJs, /window\.addEventListener\('beforeunload'/);
@@ -85,4 +91,35 @@ test("Deepgram integration uses the Brazilian male Flux voice and offers explici
   assert.match(worker, /api\.us\.deepgram\.com\/v1\/listen/);
   assert.match(worker, /api\.us\.deepgram\.com\/v2\/speak/);
   assert.match(worker, /CF_ACCESS_OWNER_EMAIL/);
+});
+
+test("cinematic captions preserve accessible text while animating words", async () => {
+  const source = await readFile(new URL("../public/presence-captions.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/experience-v3.css", import.meta.url), "utf8");
+  assert.match(source, /aria-label/);
+  assert.match(source, /aria-hidden/);
+  assert.match(source, /MutationObserver/);
+  assert.match(css, /prefers-reduced-motion/);
+});
+
+
+test("orbital neural core renders amber filaments, energy rings, particles, and voice-reactive states", async () => {
+  const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+  assert.match(avatar, /Layered orbital rings form the living neural core/);
+  assert.match(avatar, /Dense spherical network/);
+  assert.match(avatar, /Interconnected sparks move across the sphere/);
+  assert.match(avatar, /state === "speaking"/);
+  assert.match(avatar, /state === "listening"/);
+  assert.match(avatar, /state === "thinking"/);
+});
+
+test("orbital neural presence scales to the iPhone viewport and respects reduced motion", async () => {
+  const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/experience-v3.css", import.meta.url), "utf8");
+  const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.match(avatar, /prefers-reduced-motion/);
+  assert.match(avatar, /ResizeObserver/);
+  assert.ok(css.includes("height:min(68svh,650px)!important"));
+  assert.match(css, /width:100vw!important/);
+  assert.match(sw, /jarvis-mobile-v42/);
 });

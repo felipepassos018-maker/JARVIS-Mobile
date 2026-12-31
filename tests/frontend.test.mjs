@@ -71,7 +71,7 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v35/);
+  assert.match(serviceWorker, /jarvis-mobile-v42/);
   assert.ok(html.includes("RELEASE 2.0"));
   assert.match(html, /O que você lembra/);
 });
@@ -107,14 +107,13 @@ test("voice playback prefers protected Brazilian neural TTS and uses iOS-compati
 });
 
 
-test("release 1.7 renders a procedural 3D face with WebGL and keeps the SVG fallback", () => {
-
-
+test("release 1.7 renders the procedural orbital neural core with a 2D canvas", () => {
   assert.match(html, /id="avatar3d"/);
   assert.match(html, /avatar3d\.js/);
-  assert.match(avatar3d, /getContext\("webgl"/);
-  assert.match(avatar3d, /gl\.drawElements\(gl\.TRIANGLES/);
-  assert.match(avatar3d, /function features\(/);
+  assert.match(avatar3d, /getContext\("2d"/);
+  assert.match(avatar3d, /Layered orbital rings form the living neural core/);
+  assert.match(avatar3d, /Dense spherical network/);
+  assert.match(avatar3d, /Interconnected sparks move across the sphere/);
   assert.doesNotThrow(() => new Function(avatar3d));
   assert.match(serviceWorker, /avatar3d\.js/);
 });
@@ -129,11 +128,11 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /@keyframes faceScan/);
   assert.match(html, /id="voiceImmersive"/);
   assert.match(html, /id="voiceTalk"/);
-  assert.match(html, /autoVoiceBeforeImmersive=autoVoice/);
+  assert.match(html, /autoVoiceBeforeImmersive=true/);
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v35/);
+  assert.match(serviceWorker, /jarvis-mobile-v42/);
 });
 
 
@@ -164,23 +163,21 @@ test("Income Studio exists and is linked from the main PWA", async () => {
 });
 
 test("Income Studio is cached and release is versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v35/);
+  assert.match(serviceWorker, /jarvis-mobile-v42/);
   assert.ok(serviceWorker.includes("income-studio.html"));
   assert.ok(html.includes("RELEASE 2.0"));
 });
 
-test("release 2.0 renders a reactive neural core for listening, thinking, and speaking", () => {
-  assert.match(avatar3d, /function features\(time,state\)/);
-  assert.match(avatar3d, /state==='listening'/);
-  assert.match(avatar3d, /state==='thinking'/);
-  assert.match(avatar3d, /state==='speaking'/);
-  assert.match(avatar3d, /state=\['speaking','thinking','listening'\]/);
+test("release 2.0 renders a reactive orbital neural core for listening, thinking, and speaking", () => {
+  assert.match(avatar3d, /state === "listening"/);
+  assert.match(avatar3d, /state === "thinking"/);
+  assert.match(avatar3d, /state === "speaking"/);
   assert.match(html, /@keyframes neuralScan/);
   assert.match(html, /@keyframes neuralOrbit/);
   assert.match(html, /@keyframes neuralVoice/);
   assert.match(html, /Núcleo neural holográfico e reativo/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v35/);
+  assert.match(serviceWorker, /jarvis-mobile-v42/);
 });
 
 
@@ -214,11 +211,12 @@ test("Cloudflare production voice mode supports barge-in and cinematic captions"
   assert.match(productionStyles, /#mic,#speak,#autoVoice,#voiceTalk\{display:none!important\}/);
 });
 
-test("Cloudflare production hologram is head-only and refreshes the PWA cache", () => {
-  assert.match(productionAvatar, /canvas\.hidden=true/);
+test("Cloudflare production bundle keeps the current Worker route and refreshes the PWA cache", () => {
+  assert.match(productionAvatar, /getContext\(/);
   assert.doesNotMatch(productionHtml, /M180 385 L180 414/);
-  assert.match(productionStyles, /#avatar3d\{display:none!important\}/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v35/);
+  assert.match(productionStyles, /#avatar3d\{display:block!important;opacity:0/);
+  assert.match(productionStyles, /html\.webgl-avatar-ready #avatar3d\{opacity:1\}/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v42/);
 });
 
 
@@ -228,7 +226,7 @@ test("production voice session keeps recognition available during speech and ret
   assert.match(productionApp, /if\(interim\.trim\(\)&&voiceSessionActive&&core\.classList\.contains\('speaking'\)\)\{touchVoiceSession\(\);interruptSpeechForBargeIn\(\)/);
   assert.match(productionApp, /if\(voiceSessionActive\)scheduleVoiceCapture\(500\);/);
   assert.match(productionStyles, /\.holo-face\{filter:grayscale\(1\)/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v35/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v42/);
 });
 
 
@@ -266,4 +264,50 @@ test("Mission Control offers iOS PWA push opt-in and a pending approval inbox", 
   assert.match(missionControl, /\/approvals\/decision/);
   assert.match(productionServiceWorker, /addEventListener\("push"/);
   assert.match(productionServiceWorker, /notificationclick/);
+});
+
+test("cinematic presence v3 assets are linked and cached", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/experience-v3.css", import.meta.url), "utf8");
+  const captions = await readFile(new URL("../public/presence-captions.js", import.meta.url), "utf8");
+  const icon = await readFile(new URL("../public/icon.svg", import.meta.url), "utf8");
+  assert.ok(html.includes("experience-v3.css"));
+  assert.ok(html.includes("presence-captions.js"));
+  assert.ok(sw.includes("experience-v3.css"));
+  assert.ok(sw.includes("presence-captions.js"));
+  assert.ok(css.includes("jarvisWordIn"));
+  assert.ok(captions.includes("MutationObserver"));
+  assert.ok(icon.includes("<svg"));
+});
+
+
+test("canonical Worker origin is selected automatically when opening from GitHub Pages", () => {
+  assert.match(productionApp, /if\(location\.hostname==="felipepassos018-maker\.github\.io"\)\{location\.replace\("https:\/\/jarvis-core-api\.felipepassos018\.workers\.dev\/"\)/);
+});
+
+test("word captions tokenize normal whitespace and load in the main interface", async () => {
+  const captions = await readFile(new URL("../public/presence-captions.js", import.meta.url), "utf8");
+  assert.match(captions, /source\.match\(\/\\S\+\\s\*\/gu\)/);
+  assert.match(productionHtml, /presence-captions\.js/);
+});
+
+test("cinematic hero grid reserves a dedicated row for the primary voice action", async () => {
+  const cinematic = await readFile(new URL("../public/experience-v3.css", import.meta.url), "utf8");
+  assert.match(cinematic, /grid-template-rows:auto minmax\(300px,1fr\) auto auto auto auto/);
+  assert.match(cinematic, /grid-template-rows:auto minmax\(250px,1fr\) auto auto auto auto/);
+});
+
+
+test("voice-first home keeps the conversation as the default and relegates controls", async () => {
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/experience-v3.css", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../public/styles.css", import.meta.url), "utf8");
+  assert.match(html, /id="voiceImmersive"/);
+  assert.match(html, /id="secondaryToggle"/);
+  assert.match(html, /id="presenceTab"/);
+  assert.match(app, /secondaryToggle\?\.addEventListener/);
+  assert.match(css, /\.shell:not\(\.secondary-open\)>\.panel/);
+  assert.match(styles, /html\.webgl-avatar-ready #avatar3d/);
 });

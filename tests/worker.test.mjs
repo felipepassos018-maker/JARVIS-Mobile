@@ -129,8 +129,8 @@ test("new user input cancels ongoing speech before processing", async () => {
 test("frontend exchanges the private key once and removes the tab-scoped copy", async () => {
   const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
   assert.match(html, /\/session\/create/);
-  assert.match(html, /sessionStorage\\.removeItem\\("jarvis_access_key_session"\\)/);
-  assert.doesNotMatch(html, /sessionStorage\\.setItem\\("jarvis_access_key_session",key\\)/);
+  assert.match(html, /sessionStorage\.removeItem\("jarvis_access_key_session"\)/);
+  assert.doesNotMatch(html, /sessionStorage\.setItem\("jarvis_access_key_session",key\)/);
   assert.match(html, /credentials:'include'/);
 });
 

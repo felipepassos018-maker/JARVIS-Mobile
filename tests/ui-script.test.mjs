@@ -103,33 +103,23 @@ test("cinematic captions preserve accessible text while animating words", async 
 });
 
 
-test("cinematic WebGL holographic head is enabled with SVG fallback retained for unsupported devices", async () => {
+test("orbital neural core renders amber filaments, energy rings, particles, and voice-reactive states", async () => {
   const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+  assert.match(avatar, /Layered orbital rings form the living neural core/);
+  assert.match(avatar, /Dense spherical network/);
+  assert.match(avatar, /Interconnected sparks move across the sphere/);
+  assert.match(avatar, /state === "speaking"/);
+  assert.match(avatar, /state === "listening"/);
+  assert.match(avatar, /state === "thinking"/);
+});
+
+test("orbital neural presence scales to the iPhone viewport and respects reduced motion", async () => {
+  const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/experience-v3.css", import.meta.url), "utf8");
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
-  assert.match(avatar, /getContext\("webgl"/);
-  assert.match(avatar, /canvas\.hidden=false/);
-  assert.match(avatar, /fallback\.style\.opacity='0'/);
-  assert.doesNotMatch(avatar, /if\(!canvas\)return;canvas\.hidden=true;if\(fallback\)fallback\.style\.opacity="1";return;/);
-  assert.match(sw, /jarvis-mobile-v39/);
-});
-
-
-test("WebGL presence includes facial contours and expression-reactive mouth geometry", async () => {
-  const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
-  assert.match(avatar, /Hairline and forehead contour/);
-  assert.match(avatar, /Brow, eyelid, iris and pupil geometry/);
-  assert.match(avatar, /Mouth contour reacts to real speaking state/);
-  assert.match(avatar, /if\(speaking\)/);
-  assert.match(avatar, /Fine listening\/thinking accents orbit the temples only/);
-});
-
-
-test("WebGL head mesh is sculpted with facial depth instead of a plain ellipsoid", async () => {
-  const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
-  assert.match(avatar, /const gauss=/);
-  assert.match(avatar, /\.105\*gauss\(x,y,0,\.015/);
-  assert.match(avatar, /\.135\*gauss\(x,y,0,-\.16/);
-  assert.match(avatar, /\.052\*gauss\(x,y,-\.32/);
-  assert.match(avatar, /\.035\*gauss\(x,y,-\.245/);
-  assert.match(avatar, /function zAt\(x,y\)/);
+  assert.match(avatar, /prefers-reduced-motion/);
+  assert.match(avatar, /ResizeObserver/);
+  assert.match(css, /height:min\\(68svh,650px\\)!important/);
+  assert.match(css, /width:100vw!important/);
+  assert.match(sw, /jarvis-mobile-v42/);
 });

@@ -4,6 +4,7 @@ import { getVapidPublicKey, getNotificationStatus, savePushSubscription, listApp
 import { CEO_GOVERNANCE_PROMPT } from "./ceo-governance.js";
 import { AGENT_PROFILES, getAgentProfile, resolveAgentProfileForTask, validateAgentTaskInput } from "./agent-registry.js";
 import { createMission, listMissions, runMissionCycle } from "./mission-runtime.js";
+import { seedWeeklyRevenueMission } from "./proactive-planner.js";
 const APP_ORIGIN = "https://felipepassos018-maker.github.io";
 const WORKER_ORIGIN = "https://jarvis-core-api.felipepassos018.workers.dev";
 const ALLOWED_ORIGINS = new Set([APP_ORIGIN, WORKER_ORIGIN]);
@@ -948,6 +949,7 @@ export default {
   },
   async scheduled(controller, env, ctx) {
     ctx.waitUntil((async () => {
+      await seedWeeklyRevenueMission(env);
       await runMissionCycle(env);
       await runAgentCycle(env, { maxConcurrency: 1 });
       await runMissionCycle(env);

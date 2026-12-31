@@ -63,7 +63,7 @@ test("service worker never caches private API or memory responses", async () => 
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
-  assert.match(sw, /jarvis-mobile-v39/);
+  assert.match(sw, /jarvis-mobile-v42/);
 });
 
 test("voice presence starts automatically, unlocks audio on first interaction, and avoids a manual start button", async () => {

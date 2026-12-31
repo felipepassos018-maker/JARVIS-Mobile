@@ -20,6 +20,10 @@ test("public research gateway rejects local, private, credentialed and non-HTTP 
     "http://192.168.1.5/",
     "http://172.20.0.4/",
     "http://169.254.169.254/latest/meta-data/",
+    "http://100.64.0.1/",
+    "http://100.127.255.254/",
+    "http://198.18.0.1/",
+    "http://192.0.0.8/",
     "https://user:pass@example.com/"
   ]) assert.equal(isPublicHttpUrl(url), false, url);
 });
@@ -63,4 +67,17 @@ test("agent and revenue department runtimes attach public evidence without outbo
   assert.match(departmentRuntime, /searchPublicWeb/);
   assert.match(departmentRuntime, /PESQUISA PÚBLICA READ-ONLY/);
   assert.match(departmentRuntime, /não envie mensagens, candidaturas ou propostas/i);
+});
+
+
+test("public research fetches are bounded and do not forward credentials or redirects blindly", async () => {
+  const source = await readFile(new URL("../cloudflare/public-research.js", import.meta.url), "utf8");
+  assert.match(source, /function fetchTextWithTimeout/);
+  assert.match(source, /credentials: "omit"/);
+  assert.match(source, /referrerPolicy: "no-referrer"/);
+  assert.match(source, /redirect: "manual"/);
+  assert.match(source, /reader\.cancel\("response exceeded research size limit"\)/);
+  assert.match(source, /MAX_SEARCH_BYTES = 180000/);
+  assert.match(source, /MAX_PAGE_BYTES = 100000/);
+  assert.match(source, /if \(!isPublicHttpUrl\(redirected\)\) return ""/);
 });

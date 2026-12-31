@@ -138,3 +138,6 @@ body{overflow-x:hidden}
  .shell.secondary-open .hero{min-height:0}
  .shell.secondary-open .hero .holo-stage{height:min(35vh,300px)}
 }
+
+/* Always-on conversational presence: no traditional start button. */
+#voiceImmersive{display:none!important}.voice-presence-status{display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 4px;color:#b8f3ff;font-size:9px;letter-spacing:2.2px;text-shadow:0 0 16px #63dfff70}.presence-pulse{width:7px;height:7px;border-radius:50%;background:#8df5d7;box-shadow:0 0 8px #8df5d7,0 0 22px #55e9d0;animation:presencePulse 1.8s ease-in-out infinite}@keyframes presencePulse{0%,100%{opacity:.55;transform:scale(.82)}50%{opacity:1;transform:scale(1.25)}}.voice-session .voice-presence-status{display:none}#voicePresenceStatus{pointer-events:none;user-select:none}

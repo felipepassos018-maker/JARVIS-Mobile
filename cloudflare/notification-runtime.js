@@ -163,3 +163,9 @@ async function sendApprovalPush(env) {
   }
   return { sent, removed, attempted: (rows.results || []).length };
 }
+
+
+/** Notify the owner that a durable mission has completed. */
+export async function sendMissionUpdatePush(env) {
+  return sendApprovalPush(env);
+}

@@ -41,10 +41,12 @@ test("service worker parses and uses a versioned cache", () => {
   assert.match(serviceWorker, /const CACHE=['"]jarvis-mobile-v\d+['"]/);
 });
 
-test("browser keeps the private access key only in the current tab session", () => {
-  assert.doesNotMatch(html, /localStorage\.setItem\(\s*['"]jarvis_access_key/);
-  assert.match(html, /sessionStorage\.getItem\("jarvis_access_key_session"\)/);
-  assert.match(html, /sessionStorage\.setItem\("jarvis_access_key_session",key\)/);
+test("browser exchanges the one-time private key for a trusted HttpOnly device session", () => {
+  assert.doesNotMatch(html, /localStorage\\.setItem\\(\\s*['"]jarvis_access_key/);
+  assert.match(html, /\/session\/create/);
+  assert.match(html, /\/session\/status/);
+  assert.match(html, /sessionStorage\\.removeItem\\("jarvis_access_key_session"\\)/);
+  assert.match(html, /Dispositivo confiável/);
 });
 
 test("Worker enforces the configured origin and private bearer key", () => {
@@ -89,10 +91,10 @@ test("JARVIS uses one consistent voice profile instead of a distracting device v
   assert.doesNotMatch(html, /jarvis_voice_choice/);
 });
 
-test("frontend diagnoses missing JARVIS session key and missing Portuguese TTS secret", () => {
+test("frontend explains one-time device setup and missing Portuguese TTS secret", () => {
   assert.match(html, /Voz neural pendente: falta DEEPGRAM_API_KEY/);
-  assert.match(html, /sessionStorage\.getItem\("jarvis_access_key_session"\)/);
-  assert.match(html, /Aguardando autenticação privada do núcleo/);
+  assert.match(html, /Verificando sessão segura do dispositivo/);
+  assert.match(html, /Primeira configuração/);
 });
 test("voice playback prefers protected Brazilian neural TTS and uses iOS-compatible audio playback", () => {
   assert.ok(html.includes("API_URL.replace('/chat','/speak')"));

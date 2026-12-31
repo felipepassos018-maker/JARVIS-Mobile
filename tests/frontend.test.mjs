@@ -71,7 +71,7 @@ test("memory counter includes explicit long-term facts as well as notes", () => 
 
 
 test("PWA cache and visual release are versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v39/);
+  assert.match(serviceWorker, /jarvis-mobile-v40/);
   assert.ok(html.includes("RELEASE 2.0"));
   assert.match(html, /O que você lembra/);
 });
@@ -133,7 +133,7 @@ test("release 1.5 includes an animated holographic face and immersive voice mode
   assert.match(html, /\$\(\x27mic\x27\)\.click\(\)/);
   assert.match(html, /voice-session/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v39/);
+  assert.match(serviceWorker, /jarvis-mobile-v40/);
 });
 
 
@@ -164,7 +164,7 @@ test("Income Studio exists and is linked from the main PWA", async () => {
 });
 
 test("Income Studio is cached and release is versioned", () => {
-  assert.match(serviceWorker, /jarvis-mobile-v39/);
+  assert.match(serviceWorker, /jarvis-mobile-v40/);
   assert.ok(serviceWorker.includes("income-studio.html"));
   assert.ok(html.includes("RELEASE 2.0"));
 });
@@ -180,7 +180,7 @@ test("release 2.0 renders a reactive neural core for listening, thinking, and sp
   assert.match(html, /@keyframes neuralVoice/);
   assert.match(html, /Núcleo neural holográfico e reativo/);
   assert.ok(html.includes("RELEASE 2.0"));
-  assert.match(serviceWorker, /jarvis-mobile-v39/);
+  assert.match(serviceWorker, /jarvis-mobile-v40/);
 });
 
 
@@ -219,7 +219,7 @@ test("Cloudflare production hologram is head-only and refreshes the PWA cache", 
   assert.doesNotMatch(productionHtml, /M180 385 L180 414/);
   assert.match(productionStyles, /#avatar3d\{display:block!important;opacity:0/);
   assert.match(productionStyles, /html\.webgl-avatar-ready #avatar3d\{opacity:1\}/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v39/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v40/);
 });
 
 
@@ -229,7 +229,7 @@ test("production voice session keeps recognition available during speech and ret
   assert.match(productionApp, /if\(interim\.trim\(\)&&voiceSessionActive&&core\.classList\.contains\('speaking'\)\)\{touchVoiceSession\(\);interruptSpeechForBargeIn\(\)/);
   assert.match(productionApp, /if\(voiceSessionActive\)scheduleVoiceCapture\(500\);/);
   assert.match(productionStyles, /\.holo-face\{filter:grayscale\(1\)/);
-  assert.match(productionServiceWorker, /jarvis-mobile-v39/);
+  assert.match(productionServiceWorker, /jarvis-mobile-v40/);
 });
 
 
@@ -313,4 +313,20 @@ test("voice-first home keeps the conversation as the default and relegates contr
   assert.match(app, /secondaryToggle\?\.addEventListener/);
   assert.match(css, /\.shell:not\(\.secondary-open\)>\.panel/);
   assert.match(styles, /html\.webgl-avatar-ready #avatar3d/);
+});
+
+
+test("trusted-device onboarding does not persist the master key and uses the HttpOnly session", async () => {
+  const app = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(app, /deviceSessionActive=false/);
+  assert.match(app, /\/session\/create/);
+  assert.match(app, /\/session\/status/);
+  assert.match(app, /sessionStorage\.removeItem\("jarvis_access_key_session"\)/);
+  assert.match(app, /Dispositivo confiável/);
+  assert.match(worker, /HttpOnly; SameSite=Strict/);
+  assert.match(worker, /jarvis_device_sessions/);
+  assert.match(worker, /DEVICE_SESSION_TTL_SECONDS = 30 \* 24 \* 60 \* 60/);
+  assert.match(html, /usada uma única vez neste dispositivo/);
 });

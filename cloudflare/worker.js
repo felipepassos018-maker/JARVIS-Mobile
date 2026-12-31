@@ -161,6 +161,41 @@ function json(data, status = 200, origin = APP_ORIGIN) {
   });
 }
 
+const DEVICE_SESSION_COOKIE = "__Host-jarvis_device";
+const DEVICE_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+function readCookie(request, name) {
+  const cookie = request.headers.get("Cookie") || "";
+  const entry = cookie.split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));
+  return entry ? entry.slice(name.length + 1) : "";
+}
+async function digestSessionToken(token) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+async function validDeviceSession(request, env) {
+  if (!env.DB) return false;
+  const token = readCookie(request, DEVICE_SESSION_COOKIE);
+  if (!/^[A-Za-z0-9_-]{64}$/.test(token)) return false;
+  try {
+    const tokenHash = await digestSessionToken(token);
+    const row = await env.DB.prepare("SELECT token_hash FROM jarvis_device_sessions WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?").bind(tokenHash, new Date().toISOString()).first();
+    if (!row) return false;
+    await env.DB.prepare("UPDATE jarvis_device_sessions SET last_used_at = ? WHERE token_hash = ?").bind(new Date().toISOString(), tokenHash).run();
+    return true;
+  } catch (error) {
+    console.error("JARVIS device session validation failed:", String(error?.message || error).slice(0, 140));
+    return false;
+  }
+}
+function sessionCookie(token, maxAge = DEVICE_SESSION_TTL_SECONDS) {
+  return DEVICE_SESSION_COOKIE + "=" + token + "; Path=/; Max-Age=" + maxAge + "; Secure; HttpOnly; SameSite=Strict";
+}
+function withSetCookie(response, value) {
+  const headers = new Headers(response.headers);
+  headers.append("Set-Cookie", value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -187,9 +222,22 @@ export default {
     }
 
     const url = new URL(request.url);
-    const apiPath = new Set(["/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status", "/departments/tasks", "/departments/status", "/approvals", "/approvals/decision", "/notifications/public-key", "/notifications/status", "/notifications/subscribe", "/missions"]);
+    const apiPath = new Set(["/session/create", "/session/status", "/session/revoke", "/health", "/chat", "/speak", "/listen", "/memory", "/memory/profile", "/memory/conversations", "/agents/tasks", "/agents/status", "/departments/tasks", "/departments/status", "/approvals", "/approvals/decision", "/notifications/public-key", "/notifications/status", "/notifications/subscribe", "/missions"]);
     if (!apiPath.has(url.pathname) && !url.pathname.startsWith("/memory/") && env.ASSETS) {
       return withSecurityHeaders(await env.ASSETS.fetch(request));
+    }
+
+    if (url.pathname === "/session/status" && request.method === "GET") {
+      const active = await validDeviceSession(request, env);
+      return json({ authenticated: active, method: active ? "trusted-device-session" : "none", expiresInDays: active ? 30 : 0 });
+    }
+    if (url.pathname === "/session/revoke" && request.method === "POST") {
+      const token = readCookie(request, DEVICE_SESSION_COOKIE);
+      if (token && env.DB) {
+        const tokenHash = await digestSessionToken(token);
+        await env.DB.prepare("UPDATE jarvis_device_sessions SET revoked_at = ? WHERE token_hash = ? AND revoked_at IS NULL").bind(new Date().toISOString(), tokenHash).run();
+      }
+      return withSetCookie(json({ revoked: true }), sessionCookie("", 0));
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
@@ -250,6 +298,7 @@ export default {
       });
     }
 
+    const isSessionCreateRequest = url.pathname === "/session/create";
     const isVoiceRequest = url.pathname === "/speak";
     const isListenRequest = url.pathname === "/listen";
     const isMemoryRequest = url.pathname === "/memory";
@@ -271,7 +320,7 @@ export default {
       : isAgentTasksRequest || isDepartmentTasksRequest || isMemoryRequest || isProfileMemoryRequest || isApprovalDecisionRequest || isNotificationSubscribeRequest || isMissionRequest
         ? ["GET", "POST"].includes(request.method)
         : request.method === "POST";
-    if ((!isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest && !isApprovalListRequest && !isApprovalDecisionRequest && !isNotificationPublicKeyRequest && !isNotificationStatusRequest && !isNotificationSubscribeRequest && !isMissionRequest) || !validMethod) {
+    if ((!isSessionCreateRequest && !isVoiceRequest && !isListenRequest && url.pathname !== "/chat" && !isMemoryRequest && !isConversationListRequest && !isProfileMemoryRequest && !isArchiveMigrationRequest && !isAgentTasksRequest && !isAgentStatusRequest && !isDepartmentTasksRequest && !isDepartmentStatusRequest && !isApprovalListRequest && !isApprovalDecisionRequest && !isNotificationPublicKeyRequest && !isNotificationStatusRequest && !isNotificationSubscribeRequest && !isMissionRequest) || !validMethod) {
       return json({ error: "Endpoint not found" }, 404);
     }
 
@@ -287,8 +336,24 @@ export default {
     const accessAuthorized = accessModeConfigured ? await verifyCloudflareAccessJwt(request, env) : false;
     const authorization = request.headers.get("Authorization") || "";
     const legacyAuthorized = !accessModeConfigured && Boolean(env.JARVIS_ACCESS_KEY) && authorization === `Bearer ${env.JARVIS_ACCESS_KEY}`;
-    if (!(accessAuthorized || legacyAuthorized)) {
-      return json({ error: "Acesso não autorizado. Entre pela autenticação protegida do J.A.R.V.I.S." }, 401);
+    const deviceAuthorized = !isSessionCreateRequest && await validDeviceSession(request, env);
+    if (!(accessAuthorized || legacyAuthorized || deviceAuthorized)) {
+      return json({ error: "Acesso não autorizado. Configure uma sessão segura neste dispositivo." }, 401);
+    }
+    if (isSessionCreateRequest) {
+      if (!env.DB) return json({ error: "Armazenamento seguro de sessões indisponível." }, 503);
+      const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
+      const token = Array.from(tokenBytes, byte => byte.toString(16).padStart(2, "0")).join("");
+      const tokenHash = await digestSessionToken(token);
+      const now = new Date();
+      const expires = new Date(now.getTime() + DEVICE_SESSION_TTL_SECONDS * 1000);
+      try {
+        await env.DB.prepare("INSERT INTO jarvis_device_sessions (token_hash, created_at, expires_at, last_used_at, revoked_at) VALUES (?, ?, ?, ?, NULL)").bind(tokenHash, now.toISOString(), expires.toISOString(), now.toISOString()).run();
+        return withSetCookie(json({ authenticated: true, method: "trusted-device-session", expiresAt: expires.toISOString(), expiresInDays: 30 }), sessionCookie(token));
+      } catch (error) {
+        console.error("JARVIS device session creation failed:", String(error?.message || error).slice(0, 140));
+        return json({ error: "Não foi possível registrar este dispositivo com segurança." }, 503);
+      }
     }
 
     if (isAgentStatusRequest && request.method === "GET") {

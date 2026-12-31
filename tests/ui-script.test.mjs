@@ -29,10 +29,13 @@ test("JARVIS opens in neural presence mode and keeps chat in a separate tab", ()
   assert.match(html, /shell\.chat-open>\.panel\{display:block\}/);
 });
 
-test("JARVIS keeps the access key only for the current browser tab session", () => {
-  assert.match(html, /sessionStorage\.getItem\("jarvis_access_key_session"\)/);
-  assert.match(html, /sessionStorage\.setItem\("jarvis_access_key_session",key\)/);
-  assert.doesNotMatch(html, /localStorage\.setItem\(["']jarvis_access_key/);
+test("JARVIS exchanges the master key once and relies on an HttpOnly trusted-device session", async () => {
+  const worker = await readFile(new URL("../cloudflare/worker.js", import.meta.url), "utf8");
+  assert.match(html, /sessionStorage\.removeItem\("jarvis_access_key_session"\)/);
+  assert.doesNotMatch(html, /sessionStorage\.setItem\("jarvis_access_key_session",key\)/);
+  assert.match(html, /\/session\/create/);
+  assert.match(worker, /HttpOnly; SameSite=Strict/);
+  assert.match(worker, /DEVICE_SESSION_TTL_SECONDS = 30 \* 24 \* 60 \* 60/);
 });
 
 test("voice session exit clears capture timers, stops tracks, and handles backgrounding", () => {
@@ -63,14 +66,20 @@ test("service worker never caches private API or memory responses", async () => 
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
-  assert.match(sw, /jarvis-mobile-v35/);
+  assert.match(sw, /jarvis-mobile-v41/);
 });
 
-test("hosted voice mode cannot remain stuck: idle and hard limits clean up all active work", async () => {
+test("voice presence starts automatically, unlocks audio on first interaction, and avoids a manual start button", async () => {
   const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
-  assert.match(appJs, /voiceSessionIdleTimeout=setTimeout\(\(\)=>endVoiceSession\('inatividade'\),5\*60\*1000\)/);
-  assert.match(appJs, /voiceSessionHardTimeout=setTimeout\(\(\)=>endVoiceSession\('limite'\),30\*60\*1000\)/);
-  assert.match(appJs, /voiceRequestController\.abort\(\)/);
+  const index = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(appJs, /checkCoreHealth\(\)\.finally\(\(\)=>\{[^}]*activateVoiceExperience\(\)/);
+  assert.match(appJs, /function activateVoiceExperience\(\)/);
+  assert.match(appJs, /document\.addEventListener\('pointerdown',unlockOnFirstInteraction,true\)/);
+  assert.match(appJs, /speechSynthesis\.resume\(\)/);
+  assert.match(appJs, /voiceStartNeedsGesture/);
+  assert.match(appJs, /catch\(error\)\{startRecorderCapture\(\)\}/);
+  assert.match(index, /id="voicePresenceStatus"/);
+  assert.match(index, /id="voiceImmersive" style="display:none"/);
   assert.match(appJs, /async function voiceFetch\(/);
   assert.match(appJs, /document\.addEventListener\('freeze'/);
   assert.match(appJs, /window\.addEventListener\('beforeunload'/);
@@ -85,4 +94,53 @@ test("Deepgram integration uses the Brazilian male Flux voice and offers explici
   assert.match(worker, /api\.us\.deepgram\.com\/v1\/listen/);
   assert.match(worker, /api\.us\.deepgram\.com\/v2\/speak/);
   assert.match(worker, /CF_ACCESS_OWNER_EMAIL/);
+});
+
+test("cinematic captions preserve accessible text while animating words", async () => {
+  const source = await readFile(new URL("../public/presence-captions.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/experience-v3.css", import.meta.url), "utf8");
+  assert.match(source, /aria-label/);
+  assert.match(source, /aria-hidden/);
+  assert.match(source, /MutationObserver/);
+  assert.match(css, /prefers-reduced-motion/);
+});
+
+
+test("cinematic WebGL holographic head is enabled with SVG fallback retained for unsupported devices", async () => {
+  const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+  const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.match(avatar, /getContext\("webgl"/);
+  assert.match(avatar, /canvas\.hidden=false/);
+  assert.match(avatar, /fallback\.style\.opacity='0'/);
+  assert.doesNotMatch(avatar, /if\(!canvas\)return;canvas\.hidden=true;if\(fallback\)fallback\.style\.opacity="1";return;/);
+  assert.match(sw, /jarvis-mobile-v41/);
+});
+
+
+test("WebGL presence includes facial contours and expression-reactive mouth geometry", async () => {
+  const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+  assert.match(avatar, /Hairline and forehead contour/);
+  assert.match(avatar, /Brow, eyelid, iris and pupil geometry/);
+  assert.match(avatar, /Mouth contour reacts to real speaking state/);
+  assert.match(avatar, /if\(speaking\)/);
+  assert.match(avatar, /Fine listening\/thinking accents orbit the temples only/);
+});
+
+
+test("WebGL head mesh is sculpted with facial depth instead of a plain ellipsoid", async () => {
+  const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+  assert.match(avatar, /const gauss=/);
+  assert.match(avatar, /\.105\*gauss\(x,y,0,\.015/);
+  assert.match(avatar, /\.135\*gauss\(x,y,0,-\.16/);
+  assert.match(avatar, /\.052\*gauss\(x,y,-\.32/);
+  assert.match(avatar, /\.035\*gauss\(x,y,-\.245/);
+  assert.match(avatar, /function zAt\(x,y\)/);
+});
+
+test("voice presence phrase is recognized locally without treating speech transcription as biometric authentication", async () => {
+  const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(appJs, /function isJarvisPresencePhrase\(/);
+  assert.match(appJs, /J\.A\.R\.V\.I\.S\. • COMANDO DE PRESENÇA RECONHECIDO/);
+  assert.match(appJs, /if\(isJarvisPresencePhrase\(transcript\.trim\(\)\)\)acknowledgePresencePhrase\(\)/);
+  assert.doesNotMatch(appJs, /isJarvisPresencePhrase\([^)]*\).*deviceSessionActive\s*=/s);
 });

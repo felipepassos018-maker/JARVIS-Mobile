@@ -3,6 +3,8 @@ const USER_AGENT = "JARVIS-Research/1.0 (+https://github.com/felipepassos018-mak
 const MAX_QUERY_LENGTH = 240;
 const MAX_RESULTS = 5;
 const MAX_PAGE_CHARS = 5200;
+const MAX_SEARCH_BYTES = 180000;
+const MAX_PAGE_BYTES = 100000;
 const PRIVATE_HOSTS = new Set(["localhost", "metadata.google.internal", "metadata.google", "0.0.0.0", "::1"]);
 
 export function isPublicHttpUrl(value) {
@@ -67,35 +69,74 @@ export function parseSearchResults(html, limit = MAX_RESULTS) {
   return results;
 }
 
-async function fetchWithTimeout(url, init = {}, timeoutMs = 7000) {
+async function fetchTextWithTimeout(url, init = {}, timeoutMs = 7000, maxBytes = MAX_PAGE_BYTES) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let reader;
   try {
-    return await fetch(url, { ...init, signal: controller.signal, redirect: "manual" });
+    const response = await fetch(url, {
+      ...init,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      cache: "no-store",
+      signal: controller.signal,
+      redirect: "manual"
+    });
+    if (!response.body?.getReader) {
+      const text = await response.text();
+      return { response, text: text.slice(0, maxBytes) };
+    }
+    reader = response.body.getReader();
+    const chunks = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("response exceeded research size limit");
+        break;
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(Math.min(total, maxBytes));
+    let offset = 0;
+    for (const chunk of chunks) {
+      const take = Math.min(chunk.byteLength, bytes.length - offset);
+      if (take <= 0) break;
+      bytes.set(chunk.subarray(0, take), offset);
+      offset += take;
+    }
+    return { response, text: new TextDecoder().decode(bytes) };
   } finally {
     clearTimeout(timer);
+    if (reader) {
+      try { reader.releaseLock(); } catch {}
+    }
   }
 }
 
 async function fetchPublicPage(url) {
   if (!isPublicHttpUrl(url)) return "";
   try {
-    let response = await fetchWithTimeout(url, {
+    let fetched = await fetchTextWithTimeout(url, {
       headers: { "Accept": "text/html,text/plain;q=0.9", "User-Agent": USER_AGENT }
-    });
+    }, 7000, MAX_PAGE_BYTES);
+    let response = fetched.response;
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("Location");
       if (!location) return "";
       const redirected = new URL(location, url).href;
       if (!isPublicHttpUrl(redirected)) return "";
-      response = await fetchWithTimeout(redirected, {
+      fetched = await fetchTextWithTimeout(redirected, {
         headers: { "Accept": "text/html,text/plain;q=0.9", "User-Agent": USER_AGENT }
-      });
+      }, 7000, MAX_PAGE_BYTES);
+      response = fetched.response;
     }
     if (!response.ok) return "";
     const type = response.headers.get("Content-Type") || "";
-    if (!/text\/(html|plain)|application\/(xhtml\+xml|json)/i.test(type)) return "";
-    return plainText((await response.text()).slice(0, 100000)).slice(0, MAX_PAGE_CHARS);
+    if (!/text\\/(html|plain)|application\\/(xhtml\\+xml|json)/i.test(type)) return "";
+    return plainText(fetched.text).slice(0, MAX_PAGE_CHARS);
   } catch {
     return "";
   }
@@ -112,11 +153,12 @@ export async function searchPublicWeb(query, options = {}) {
   try {
     const endpoint = new URL(SEARCH_URL);
     endpoint.searchParams.set("q", normalized);
-    const response = await fetchWithTimeout(endpoint.href, {
+    const fetched = await fetchTextWithTimeout(endpoint.href, {
       headers: { "Accept": "text/html", "User-Agent": USER_AGENT }
-    }, 9000);
+    }, 9000, MAX_SEARCH_BYTES);
+    const response = fetched.response;
     if (!response.ok) return { status: "search-unavailable", query: normalized, httpStatus: response.status, sources: [] };
-    const results = parseSearchResults((await response.text()).slice(0, 180000), limit);
+    const results = parseSearchResults(fetched.text, limit);
     const sources = await Promise.all(results.map(async result => ({
       ...result,
       excerpt: await fetchPublicPage(result.url)

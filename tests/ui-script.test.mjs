@@ -116,3 +116,14 @@ test("WebGL presence includes facial contours and expression-reactive mouth geom
   assert.match(avatar, /if\(speaking\)/);
   assert.match(avatar, /Fine listening\/thinking accents orbit the temples only/);
 });
+
+
+test("WebGL head mesh is sculpted with facial depth instead of a plain ellipsoid", async () => {
+  const avatar = await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
+  assert.match(avatar, /const gauss=/);
+  assert.match(avatar, /\.105\*gauss\(x,y,0,\.015/);
+  assert.match(avatar, /\.135\*gauss\(x,y,0,-\.16/);
+  assert.match(avatar, /\.052\*gauss\(x,y,-\.32/);
+  assert.match(avatar, /\.035\*gauss\(x,y,-\.245/);
+  assert.match(avatar, /function zAt\(x,y\)/);
+});

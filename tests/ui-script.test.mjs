@@ -63,14 +63,20 @@ test("service worker never caches private API or memory responses", async () => 
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
-  assert.match(sw, /jarvis-mobile-v38/);
+  assert.match(sw, /jarvis-mobile-v39/);
 });
 
-test("hosted voice mode cannot remain stuck: idle and hard limits clean up all active work", async () => {
+test("voice presence starts automatically, unlocks audio on first interaction, and avoids a manual start button", async () => {
   const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
-  assert.match(appJs, /voiceSessionIdleTimeout=setTimeout\(\(\)=>endVoiceSession\('inatividade'\),5\*60\*1000\)/);
-  assert.match(appJs, /voiceSessionHardTimeout=setTimeout\(\(\)=>endVoiceSession\('limite'\),30\*60\*1000\)/);
-  assert.match(appJs, /voiceRequestController\.abort\(\)/);
+  const index = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(appJs, /checkCoreHealth\(\)\.finally\(\(\)=>\{[^}]*activateVoiceExperience\(\)/);
+  assert.match(appJs, /function activateVoiceExperience\(\)/);
+  assert.match(appJs, /document\.addEventListener\('pointerdown',unlockOnFirstInteraction,true\)/);
+  assert.match(appJs, /speechSynthesis\.resume\(\)/);
+  assert.match(appJs, /voiceStartNeedsGesture/);
+  assert.match(appJs, /catch\(error\)\{startRecorderCapture\(\)\}/);
+  assert.match(index, /id="voicePresenceStatus"/);
+  assert.match(index, /id="voiceImmersive" style="display:none"/);
   assert.match(appJs, /async function voiceFetch\(/);
   assert.match(appJs, /document\.addEventListener\('freeze'/);
   assert.match(appJs, /window\.addEventListener\('beforeunload'/);
@@ -104,7 +110,7 @@ test("cinematic WebGL holographic head is enabled with SVG fallback retained for
   assert.match(avatar, /canvas\.hidden=false/);
   assert.match(avatar, /fallback\.style\.opacity='0'/);
   assert.doesNotMatch(avatar, /if\(!canvas\)return;canvas\.hidden=true;if\(fallback\)fallback\.style\.opacity="1";return;/);
-  assert.match(sw, /jarvis-mobile-v38/);
+  assert.match(sw, /jarvis-mobile-v39/);
 });
 
 

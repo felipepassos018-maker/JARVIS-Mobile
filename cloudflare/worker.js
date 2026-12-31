@@ -175,7 +175,7 @@ async function digestSessionToken(token) {
 async function validDeviceSession(request, env) {
   if (!env.DB) return false;
   const token = readCookie(request, DEVICE_SESSION_COOKIE);
-  if (!/^[A-Za-z0-9_-]{40,60}$/.test(token)) return false;
+  if (!/^[A-Za-z0-9_-]{64}$/.test(token)) return false;
   try {
     const tokenHash = await digestSessionToken(token);
     const row = await env.DB.prepare("SELECT token_hash FROM jarvis_device_sessions WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?").bind(tokenHash, new Date().toISOString()).first();

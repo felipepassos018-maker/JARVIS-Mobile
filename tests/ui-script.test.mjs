@@ -119,7 +119,7 @@ test("orbital neural presence scales to the iPhone viewport and respects reduced
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(avatar, /prefers-reduced-motion/);
   assert.match(avatar, /ResizeObserver/);
-  assert.match(css, /height:min\\(68svh,650px\\)!important/);
+  assert.ok(css.includes("height:min(68svh,650px)!important"));
   assert.match(css, /width:100vw!important/);
   assert.match(sw, /jarvis-mobile-v42/);
 });

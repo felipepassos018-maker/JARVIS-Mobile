@@ -135,7 +135,7 @@ async function fetchPublicPage(url) {
     }
     if (!response.ok) return "";
     const type = response.headers.get("Content-Type") || "";
-    if (!/text\\/(html|plain)|application\\/(xhtml\\+xml|json)/i.test(type)) return "";
+        if (!/text\/(html|plain)|application\/(xhtml\+xml|json)/i.test(type)) return "";
     return plainText(fetched.text).slice(0, MAX_PAGE_CHARS);
   } catch {
     return "";

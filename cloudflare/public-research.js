@@ -15,7 +15,7 @@ export function isPublicHttpUrl(value) {
     const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
     if (!host || PRIVATE_HOSTS.has(host) || !host.includes(".")) return false;
     if (host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return false;
-        if (/^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|100\\.(6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])\\.|198\\.(18|19)\\.|192\\.0\\.0\\.)/.test(host)) return false;
+            if (/^(127\.|10\.|192\.168\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|198\.(18|19)\.|192\.0\.0\.)/.test(host)) return false;
     const match = host.match(/^172\.(\d+)\./);
     if (match && Number(match[1]) >= 16 && Number(match[1]) <= 31) return false;
     if (/^[0-9.]+$/.test(host) || host.includes(":")) return false;
@@ -135,7 +135,7 @@ async function fetchPublicPage(url) {
     }
     if (!response.ok) return "";
     const type = response.headers.get("Content-Type") || "";
-        if (!/text\/(html|plain)|application\/(xhtml\+xml|json)/i.test(type)) return "";
+            if (!/text\/(html|plain)|application\/(xhtml\+xml|json)/i.test(type)) return "";
     return plainText(fetched.text).slice(0, MAX_PAGE_CHARS);
   } catch {
     return "";

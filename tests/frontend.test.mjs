@@ -42,10 +42,10 @@ test("service worker parses and uses a versioned cache", () => {
 });
 
 test("browser exchanges the one-time private key for a trusted HttpOnly device session", () => {
-  assert.doesNotMatch(html, /localStorage\\.setItem\\(\\s*['"]jarvis_access_key/);
+  assert.doesNotMatch(html, /localStorage\.setItem\(\s*['"]jarvis_access_key/);
   assert.match(html, /\/session\/create/);
   assert.match(html, /\/session\/status/);
-  assert.match(html, /sessionStorage\\.removeItem\\("jarvis_access_key_session"\\)/);
+  assert.match(html, /sessionStorage\.removeItem\("jarvis_access_key_session"\)/);
   assert.match(html, /Dispositivo confiável/);
 });
 

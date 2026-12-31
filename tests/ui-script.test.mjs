@@ -66,7 +66,7 @@ test("service worker never caches private API or memory responses", async () => 
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
-  assert.match(sw, /jarvis-mobile-v40/);
+  assert.match(sw, /jarvis-mobile-v41/);
 });
 
 test("voice presence starts automatically, unlocks audio on first interaction, and avoids a manual start button", async () => {
@@ -113,7 +113,7 @@ test("cinematic WebGL holographic head is enabled with SVG fallback retained for
   assert.match(avatar, /canvas\.hidden=false/);
   assert.match(avatar, /fallback\.style\.opacity='0'/);
   assert.doesNotMatch(avatar, /if\(!canvas\)return;canvas\.hidden=true;if\(fallback\)fallback\.style\.opacity="1";return;/);
-  assert.match(sw, /jarvis-mobile-v40/);
+  assert.match(sw, /jarvis-mobile-v41/);
 });
 
 
@@ -135,4 +135,12 @@ test("WebGL head mesh is sculpted with facial depth instead of a plain ellipsoid
   assert.match(avatar, /\.052\*gauss\(x,y,-\.32/);
   assert.match(avatar, /\.035\*gauss\(x,y,-\.245/);
   assert.match(avatar, /function zAt\(x,y\)/);
+});
+
+test("voice presence phrase is recognized locally without treating speech transcription as biometric authentication", async () => {
+  const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(appJs, /function isJarvisPresencePhrase\(/);
+  assert.match(appJs, /J\.A\.R\.V\.I\.S\. • COMANDO DE PRESENÇA RECONHECIDO/);
+  assert.match(appJs, /if\(isJarvisPresencePhrase\(transcript\.trim\(\)\)\)acknowledgePresencePhrase\(\)/);
+  assert.doesNotMatch(appJs, /isJarvisPresencePhrase\([^)]*\).*deviceSessionActive\s*=/s);
 });

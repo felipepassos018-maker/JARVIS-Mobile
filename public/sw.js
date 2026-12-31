@@ -1,4 +1,4 @@
-const CACHE='jarvis-mobile-v35';
+const CACHE='jarvis-mobile-v36';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./avatar3d.js','./app.js','./styles.css','./income-studio.html','./agents.html','./agents.js','./department-overview.js'];
 
 self.addEventListener('install', event => {
@@ -54,17 +54,17 @@ self.addEventListener('fetch', event => {
 
 self.addEventListener("push", event => {
   event.waitUntil(self.registration.showNotification("J.A.R.V.I.S.", {
-    body: "Existe uma aprovação aguardando sua decisão.",
+    body: "J.A.R.V.I.S. tem uma atualização nas missões ou aprovações.",
     icon: "./icon.svg",
     badge: "./icon.svg",
-    tag: "jarvis-approval",
+    tag: "jarvis-update",
     renotify: true,
-    data: { url: new URL("./agents.html#approvals", self.registration.scope).href }
+    data: { url: new URL("./agents.html#missionList", self.registration.scope).href }
   }));
 });
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const target = event.notification.data?.url || new URL("./agents.html#approvals", self.registration.scope).href;
+  const target = event.notification.data?.url || new URL("./agents.html#missionList", self.registration.scope).href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async clients => {
     for (const client of clients) {
       if (client.url.startsWith(self.registration.scope) && "focus" in client) {

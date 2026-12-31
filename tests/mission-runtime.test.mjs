@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../cloudflare/worker.js";
 import { createMission } from "../cloudflare/mission-runtime.js";
+import { sendMissionUpdatePush } from "../cloudflare/notification-runtime.js";
 
 const secret = "mission-test-secret";
 const request = (path, method, body) => new Request("https://jarvis.test" + path, {
@@ -68,4 +69,19 @@ test("mission listing is owner-authenticated and returns an empty state safely",
   assert.equal(response.status, 200);
   assert.deepEqual(data.missions, []);
   assert.equal(data.hierarchy, "CEO > J.A.R.V.I.S. > agents");
+});
+
+
+test("mission completion push safely no-ops when the owner has not subscribed", async () => {
+  const result = await sendMissionUpdatePush({
+    DB: { prepare: () => ({ all: async () => ({ results: [] }) }) }
+  });
+  assert.deepEqual(result, { sent: 0, removed: 0, attempted: 0 });
+});
+
+test("mission runtime emits a single push only after a durable completed-state transition", async () => {
+  const source = await (await import("node:fs/promises")).readFile(new URL("../cloudflare/mission-runtime.js", import.meta.url), "utf8");
+  assert.match(source, /import \{ sendMissionUpdatePush \} from "\.\/notification-runtime\.js"/);
+  assert.match(source, /missionStatus === "completed" && Number\(missionUpdate\?\.meta\?\.changes \|\| 0\) > 0/);
+  assert.match(source, /await sendMissionUpdatePush\(env\)/);
 });

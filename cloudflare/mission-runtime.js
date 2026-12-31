@@ -1,5 +1,6 @@
 import { encryptTaskValue, decryptTaskValue } from "./agent-runtime.js";
 import { getAgentProfile, AGENT_PROFILES, validateAgentTaskInput } from "./agent-registry.js";
+import { sendMissionUpdatePush } from "./notification-runtime.js";
 
 const MAX_STEPS = 12;
 const MAX_DISPATCH_PER_CYCLE = 4;
@@ -145,8 +146,15 @@ export async function runMissionCycle(env) {
       const failed = counts.failed || 0;
       const pending = (counts.queued || 0) + (counts.dispatched || 0);
       const missionStatus = failed ? "blocked" : success === total ? "completed" : (dispatched || success) ? "active" : "planned";
-      await env.DB.prepare("UPDATE jarvis_missions SET status = ?, updated_at = ?, completed_at = ? WHERE id = ?")
+      const missionUpdate = await env.DB.prepare("UPDATE jarvis_missions SET status = ?, updated_at = ?, completed_at = ? WHERE id = ? AND status != 'completed'")
         .bind(missionStatus, now, missionStatus === "completed" ? now : null, mission.id).run();
+      if (missionStatus === "completed" && Number(missionUpdate?.meta?.changes || 0) > 0) {
+        try {
+          await sendMissionUpdatePush(env);
+        } catch (pushError) {
+          console.error("JARVIS mission completion notification failed:", String(pushError?.message || pushError).slice(0, 120));
+        }
+      }
     }
     return { status: "succeeded", dispatched, completed, blocked };
   } catch (error) {

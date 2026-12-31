@@ -63,7 +63,7 @@ test("service worker never caches private API or memory responses", async () => 
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
-  assert.match(sw, /jarvis-mobile-v35/);
+  assert.match(sw, /jarvis-mobile-v36/);
 });
 
 test("hosted voice mode cannot remain stuck: idle and hard limits clean up all active work", async () => {
@@ -85,4 +85,13 @@ test("Deepgram integration uses the Brazilian male Flux voice and offers explici
   assert.match(worker, /api\.us\.deepgram\.com\/v1\/listen/);
   assert.match(worker, /api\.us\.deepgram\.com\/v2\/speak/);
   assert.match(worker, /CF_ACCESS_OWNER_EMAIL/);
+});
+
+
+test("background push notification announces mission and approval updates", async () => {
+  const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.match(sw, /jarvis-mobile-v36/);
+  assert.match(sw, /J\.A\.R\.V\.I\.S\. tem uma atualização nas missões ou aprovações/);
+  assert.match(sw, /agents\.html#missionList/);
+  assert.match(sw, /tag: "jarvis-update"/);
 });

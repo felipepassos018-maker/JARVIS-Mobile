@@ -126,11 +126,12 @@ test("new user input cancels ongoing speech before processing", async () => {
 
 
 
-test("frontend stores the private access key only in tab-scoped session storage", async () => {
-  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/styles.css", import.meta.url), "utf8") + "\n" + await readFile(new URL("../public/avatar3d.js", import.meta.url), "utf8");
-  assert.match(html, /sessionStorage\.getItem\("jarvis_access_key_session"\)/);
-  assert.match(html, /sessionStorage\.setItem\("jarvis_access_key_session",key\)/);
-  assert.doesNotMatch(html, /localStorage\.setItem\("jarvis_access_key"/);
+test("frontend exchanges the private key once and removes the tab-scoped copy", async () => {
+  const html = (await readFile(new URL("../public/index.html", import.meta.url), "utf8")) + "\n" + await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(html, /\/session\/create/);
+  assert.match(html, /sessionStorage\\.removeItem\\("jarvis_access_key_session"\\)/);
+  assert.doesNotMatch(html, /sessionStorage\\.setItem\\("jarvis_access_key_session",key\\)/);
+  assert.match(html, /credentials:'include'/);
 });
 
 test("falls back to a valid OpenAI-compatible answer when the native response field is empty", async () => {

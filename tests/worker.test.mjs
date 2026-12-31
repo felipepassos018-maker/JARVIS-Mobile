@@ -1291,3 +1291,53 @@ test("configured app origin receives credentialed CORS for Access-backed PWA cal
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://felipepassos018-maker.github.io");
   assert.equal(response.headers.get("Access-Control-Allow-Credentials"), "true");
 });
+
+
+test("trusted device session is issued as a 30-day HttpOnly cookie and authorizes later requests", async () => {
+  const sessions = new Map();
+  const DB = { prepare(sql) {
+    return { bind(...args) {
+      return {
+        run: async () => {
+          if (sql.includes("INSERT INTO jarvis_device_sessions")) sessions.set(args[0], { token_hash: args[0], expires_at: args[2], revoked_at: null });
+          if (sql.includes("UPDATE jarvis_device_sessions SET last_used_at")) return { success: true };
+          return { success: true };
+        },
+        first: async () => sql.includes("SELECT token_hash FROM jarvis_device_sessions")
+          ? [...sessions.values()].find(row => row.token_hash === args[0] && !row.revoked_at && row.expires_at > args[1]) || null
+          : null
+      };
+    } };
+  } };
+  const create = await worker.fetch(new Request("https://jarvis.test/session/create", { method: "POST", headers: { Authorization: "Bearer " + secret } }), { ...env, DB });
+  assert.equal(create.status, 200);
+  const cookie = create.headers.get("Set-Cookie");
+  assert.match(cookie, /^__Host-jarvis_device=[a-f0-9]{64}; Path=\/; Max-Age=2592000; Secure; HttpOnly; SameSite=Strict$/);
+  const token = cookie.match(/^(__Host-jarvis_device=[^;]+)/)[1];
+  const status = await worker.fetch(new Request("https://jarvis.test/session/status", { headers: { Cookie: token } }), { ...env, DB });
+  assert.deepEqual(await status.json(), { authenticated: true, method: "trusted-device-session", expiresInDays: 30 });
+  const chat = await worker.fetch(new Request("https://jarvis.test/chat", { method: "POST", headers: { "Content-Type": "application/json", Cookie: token }, body: JSON.stringify({ messages: [{ role: "user", content: "Oi, JARVIS." }] }) }), { ...env, DB });
+  assert.equal(chat.status, 200);
+});
+
+test("trusted device session can be revoked and does not accept a malformed cookie", async () => {
+  let revoked = false;
+  const DB = { prepare(sql) { return { bind(...args) { return {
+    run: async () => { if (sql.includes("SET revoked_at")) revoked = true; return { success: true }; },
+    first: async () => null
+  }; } }; } };
+  const malformed = await worker.fetch(new Request("https://jarvis.test/session/status", { headers: { Cookie: "__Host-jarvis_device=bad" } }), { ...env, DB });
+  assert.equal((await malformed.json()).authenticated, false);
+  const response = await worker.fetch(new Request("https://jarvis.test/session/revoke", { method: "POST", headers: { Cookie: "__Host-jarvis_device=" + "a".repeat(64) } }), { ...env, DB });
+  assert.equal(response.status, 200);
+  assert.equal(revoked, true);
+  assert.match(response.headers.get("Set-Cookie"), /Max-Age=0/);
+});
+
+test("device session migration stores only token hashes and supports expiry and revocation", async () => {
+  const sql = await readFile(new URL("../migrations/0009_device_sessions.sql", import.meta.url), "utf8");
+  assert.match(sql, /token_hash TEXT PRIMARY KEY/);
+  assert.match(sql, /expires_at TEXT NOT NULL/);
+  assert.match(sql, /revoked_at TEXT/);
+  assert.match(sql, /idx_jarvis_device_sessions_expiry/);
+});

@@ -63,7 +63,7 @@ test("service worker never caches private API or memory responses", async () => 
   const sw = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
   assert.match(sw, /url\.pathname === '\/memory' \|\| url\.pathname\.startsWith\('\/memory\/'\)/);
   assert.match(sw, /if \(request\.mode !== 'navigate' && !staticPaths\.has\(url\.pathname\)\) return/);
-  assert.match(sw, /jarvis-mobile-v36/);
+  assert.match(sw, /jarvis-mobile-v38/);
 });
 
 test("hosted voice mode cannot remain stuck: idle and hard limits clean up all active work", async () => {

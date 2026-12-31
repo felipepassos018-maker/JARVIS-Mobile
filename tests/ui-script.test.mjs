@@ -29,10 +29,12 @@ test("JARVIS opens in neural presence mode and keeps chat in a separate tab", ()
   assert.match(html, /shell\.chat-open>\.panel\{display:block\}/);
 });
 
-test("JARVIS keeps the access key only for the current browser tab session", () => {
-  assert.match(html, /sessionStorage\.getItem\("jarvis_access_key_session"\)/);
-  assert.match(html, /sessionStorage\.setItem\("jarvis_access_key_session",key\)/);
-  assert.doesNotMatch(html, /localStorage\.setItem\(["']jarvis_access_key/);
+test("JARVIS exchanges the master key once and relies on an HttpOnly trusted-device session", () => {
+  assert.match(html, /sessionStorage\.removeItem\("jarvis_access_key_session"\)/);
+  assert.doesNotMatch(html, /sessionStorage\.setItem\("jarvis_access_key_session",key\)/);
+  assert.match(html, /\/session\/create/);
+  assert.match(html, /HttpOnly; SameSite=Strict/);
+  assert.match(html, /DEVICE_SESSION_TTL_SECONDS = 30 \* 24 \* 60 \* 60/);
 });
 
 test("voice session exit clears capture timers, stops tracks, and handles backgrounding", () => {
